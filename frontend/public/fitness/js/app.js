@@ -201,6 +201,18 @@
       <div class="body">${exChips(e)}<p>${e.desc}</p>${exSteps(e)}</div></details></li>`;
   }
 
+  // 訓練計劃入面嘅熱身／拉伸列，版面同 exRow 一樣
+  function stretchRow(id, n) {
+    const s = STRETCHES.find(x => x.id === id); if (!s) return '';
+    return `<li><details class="ex" name="plan-ex">
+      <summary><span class="no">${n}</span>${imgTag('stretches', s.id + '-1', s.name)}
+        <span class="nm">${s.name}<small>${s.area}</small></span><b>${s.dose}</b></summary>
+      ${exPair('stretches', s.id, s.name)}
+      <div class="body"><p>${s.desc}</p>
+        <div class="lbl">跟住做</div><ol>${s.steps.map(x => `<li>${x}</li>`).join('')}</ol>
+        <div class="lbl">要點</div><ul>${s.tips.map(x => `<li>${x}</li>`).join('')}</ul></div></details></li>`;
+  }
+
   /* ---------- 拉伸 ---------- */
   let stretchMode = 'dynamic';
   function renderStretch() {
@@ -222,22 +234,33 @@
   const saved = store.get('plan', {});
   let planId = PLANS.some(p => p.id === saved.p) ? saved.p : PLANS[0].id;
   let dayIdx = Number.isInteger(saved.d) ? saved.d : 0;
+  const PHASES = {
+    warm: { label: '① 熱身', title: '訓練前熱身', tip: '約 5–10 分鐘，動作要流暢。做完之後，第一個重量動作先用輕重量做 1–2 組熱身組。' },
+    train: { label: '② 訓練', title: '', tip: '' },
+    cool: { label: '③ 拉伸', title: '訓練後拉伸', tip: '約 5 分鐘。拉到輕微緊繃但唔痛，保持住、正常呼吸，唔好彈震。' },
+  };
+  let phase = PHASES[saved.f] ? saved.f : 'warm';
   function renderPlan() {
     const plan = PLANS.find(p => p.id === planId);
     if (!plan.days[dayIdx]) dayIdx = 0;
     const day = plan.days[dayIdx];
-    store.set('plan', { p: planId, d: dayIdx });
+    store.set('plan', { p: planId, d: dayIdx, f: phase });
     const btn = (attr, val, label, on) => `<button type="button" data-${attr}="${val}" class="${on ? 'on' : ''}" aria-pressed="${on}">${label}</button>`;
     $('#plan-switch').innerHTML = PLANS.map(p => btn('plan', p.id, p.label, p.id === planId)).join('');
     $('#day-switch').innerHTML = plan.days.map((d, i) => btn('day', i, `<small>第 ${i + 1} 日</small>${d.short}`, i === dayIdx)).join('');
-    $('#day-title').innerHTML = `${day.title}<small>${day.ex.length} 個動作 · 撳一下睇示範</small>`;
-    $('#plan-list').innerHTML = day.ex.map((x, n) => exRow(x, n + 1)).join('');
+    $('#phase-switch').innerHTML = Object.entries(PHASES).map(([k, v]) => btn('phase', k, v.label, k === phase)).join('');
+    const list = phase === 'train' ? day.ex : ROUTINES[day.type][phase];
+    $('#day-title').innerHTML = `${PHASES[phase].title || day.title}<small>${list.length} 個動作 · 撳一下睇示範</small>`;
+    $('#phase-tip').textContent = PHASES[phase].tip;
+    $('#phase-tip').hidden = !PHASES[phase].tip;
+    $('#plan-list').innerHTML = list.map((x, n) => phase === 'train' ? exRow(x, n + 1) : stretchRow(x, n + 1)).join('');
     $('#plan-note').textContent = plan.note;
   }
   $('#tab-plan').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.plan) { planId = b.dataset.plan; dayIdx = 0; }
-    else if (b.dataset.day) dayIdx = +b.dataset.day;
+    if (b.dataset.plan) { planId = b.dataset.plan; dayIdx = 0; phase = 'warm'; }
+    else if (b.dataset.day) { dayIdx = +b.dataset.day; phase = 'warm'; }
+    else if (b.dataset.phase) phase = b.dataset.phase;
     else return;
     renderPlan();
   });

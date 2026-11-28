@@ -41,58 +41,73 @@ const FOODS = [
 const STRETCHES = [
   { id: 'st-arm-circle', mode: 'dynamic', name: '手臂繞圈', area: '肩膀', dose: '前後各 10 下',
     desc: '雙腳與肩同寬站立，手臂側平舉，由小圈逐漸放大繞圈。',
+    steps: ['雙腳與肩同寬站立，雙手向兩側平舉', '由細圈開始向前繞，逐漸畫大', '做完向後再繞一次', '全程肩膀放鬆，保持呼吸'],
     tips: ['肩膀放鬆，唔好聳肩', '速度平穩，唔好甩手'] },
   { id: 'st-leg-swing', mode: 'dynamic', name: '擺腿', area: '髖／大腿後側', dose: '每邊 10–12 下',
     desc: '單手扶牆，一腳向前後擺動，幅度由細到大。',
     tips: ['上身保持直立', '擺動由髖關節帶動'] },
   { id: 'st-hip-circle', mode: 'dynamic', name: '髖關節繞圈', area: '髖關節', dose: '每邊順逆各 8 下',
     desc: '單腳站立，另一邊膝蓋提起，以髖關節為軸畫大圈。',
+    steps: ['單手扶住穩固嘅物件，單腳企', '提起另一邊膝蓋到髖部高度', '以髖關節畫大圈：向外打開、再向後收返', '順逆方向都做，再換邊'],
     tips: ['站穩先做', '圈要畫大、動作要慢'] },
   { id: 'st-world-greatest', mode: 'dynamic', name: '世界最強拉伸', area: '全身', dose: '每邊 5 次',
     desc: '大步弓箭步，同側手落地，轉胸向上伸展，再退後拉後腿。一個動作同時活動髖、胸椎同腿後側。',
+    steps: ['向前踏一大步成弓箭步', '前腳同側嘅手同另一隻手撐喺前腳內側地面', '前腳同側手向天打開，眼望隻手', '手放返落地，臀部向後拉伸前腿後側', '重複後換邊'],
     tips: ['弓箭步時前膝唔好內扣', '轉胸時眼睛跟手'] },
   { id: 'st-cat-cow', mode: 'dynamic', name: '貓牛式', area: '脊椎', dose: '10 下',
     desc: '四點跪姿，吸氣塌腰抬頭，呼氣拱背低頭。',
+    steps: ['四點跪地：手喺肩下、膝喺髖下', '呼氣：拱起背部，下巴收向胸口', '吸氣：慢慢放低腰、抬頭望前', '跟住呼吸節奏來回做'],
     tips: ['配合呼吸', '動作由尾椎帶到頸椎'] },
   { id: 'st-bodyweight-squat', mode: 'dynamic', name: '徒手深蹲', area: '下肢', dose: '10–15 下',
     desc: '雙腳略寬於肩，臀部向後坐再站起，提升下肢血流同關節活動度。',
+    steps: ['雙腳略寬於肩，腳尖微向外', '雙手放喺腦後或向前伸直', '臀部向後向下坐，膝蓋跟腳尖方向', '蹲到舒適深度，腳踩實地面企返起'],
     tips: ['膝蓋方向同腳尖一致', '腳跟貼地'] },
   { id: 'st-band-pull-apart', mode: 'dynamic', name: '彈力帶拉開', area: '上背／後肩', dose: '15 下',
     desc: '雙手握彈力帶平舉於胸前，向兩側拉開並夾緊肩胛。沒有彈力帶可做「牆壁天使」代替。',
+    steps: ['雙手握彈力帶，手臂伸直舉到胸前', '肩膀向下沉，向兩側拉開彈力帶', '拉到胸前時夾緊肩胛停一秒', '慢慢收返到胸前'],
     tips: ['唔好聳肩', '拉開時肩胛骨向中間靠攏'] },
   { id: 'st-jog', mode: 'dynamic', name: '原地輕跑／跑步機熱身', area: '全身', dose: '3–5 分鐘',
-    desc: '先令心率輕微上升、身體微熱，再做上面嘅動態拉伸，效果更好。',
+    desc: '先令心率輕微上升、身體微熱，再做其他動態拉伸，效果更好。',
+    steps: ['上跑步機，先慢行約 1 分鐘', '逐步加速到可以輕鬆講嘢嘅輕跑或快走', '維持 3–5 分鐘，微微出汗就夠'],
     tips: ['強度約可以輕鬆講嘢', '微微出汗即可'] },
 
   { id: 'ss-chest', mode: 'static', name: '胸肌拉伸（棍或毛巾）', area: '胸', dose: '每邊 30 秒',
     desc: '雙手握棍或毛巾置於身前，手臂伸直由身前舉過頭，再慢慢向後拉，感到胸前同前肩拉開。',
+    steps: ['雙手握棍或毛巾置於大腿前，握距要闊', '手臂保持伸直，慢慢向上舉過頭', '舒服嘅話再向後帶少少', '喺胸同前肩有拉緊感嘅位置停住，正常呼吸'],
     tips: ['手臂保持伸直', '到有拉緊感就停，唔好勉強'] },
   { id: 'ss-lat', mode: 'static', name: '背闊肌拉伸（跪姿前伸）', area: '背', dose: '30 秒 × 2',
     desc: '跪姿雙手前伸放喺凳或地上，臀部向後坐，胸口向下沉。',
     tips: ['感覺係脅下同背側拉伸', '正常呼吸'] },
   { id: 'ss-shoulder', mode: 'static', name: '橫跨身體肩膀拉伸', area: '後肩', dose: '每邊 30 秒',
     desc: '一手橫過胸前，另一手手臂將佢向身體壓近。',
+    steps: ['企直，一隻手臂橫過胸前', '用另一隻手托住手肘上方', '將手臂輕輕壓向身體', '停留後換邊'],
     tips: ['手臂保持平放', '肩膀唔好聳起'] },
   { id: 'ss-triceps', mode: 'static', name: '肱三頭肌拉伸', area: '手臂後側', dose: '每邊 30 秒',
     desc: '一手屈肘放喺腦後，另一手輕壓手肘向後。',
+    steps: ['一隻手舉過頭，屈肘令手掌放喺上背', '另一隻手捉住手肘', '輕輕向頭後方向拉', '停留後換邊'],
     tips: ['腰部唔好過度反弓'] },
   { id: 'ss-quad', mode: 'static', name: '股四頭肌拉伸（側臥）', area: '大腿前側', dose: '每邊 30 秒',
     desc: '側臥，用帶或毛巾繞住上面隻腳，屈膝並向後伸髖，將腳拉向臀部。',
+    steps: ['側臥，下面隻手托頭', '用帶或毛巾（夠柔軟可以直接用手）勾住上面隻腳', '屈膝將腳跟拉向臀部，髖部向前推', '大腿前側有拉緊感就停住，之後換邊'],
     tips: ['膝蓋指向地面，骨盆唔好前傾', '拉到大腿前側有拉緊感即可'] },
   { id: 'ss-hamstring', mode: 'static', name: '大腿後側拉伸', area: '大腿後側', dose: '每邊 30 秒',
     desc: '坐姿一腳伸直，另一腳屈起，背部挺直向前伸手觸腳尖。',
+    steps: ['坐喺墊上，一腳伸直', '另一腳屈起，腳掌貼住伸直腿內側', '背部保持挺直，由髖部向前傾', '手向腳尖方向伸，停住後換邊'],
     tips: ['背保持平直，由髖部前傾', '膝蓋可微屈'] },
   { id: 'ss-hip-flexor', mode: 'static', name: '髖屈肌弓箭步拉伸', area: '髖前側', dose: '每邊 30–45 秒',
     desc: '單膝跪地，另一腳在前，收緊臀部並將髖部輕推向前。',
+    steps: ['單膝跪地，另一腳踏前，兩膝約 90°', '收緊腹部同臀部', '成個髖部慢慢向前移', '後腳髖前側有拉緊感就停住，之後換邊'],
     tips: ['腹部收緊，唔好塌腰', '拉伸感在後腳髖前側'] },
   { id: 'ss-glute', mode: 'static', name: '臀肌拉伸（4 字）', area: '臀部', dose: '每邊 30 秒',
     desc: '仰臥，一腳踝放另一邊膝蓋上，雙手抱住下面條腿向胸口拉。',
     tips: ['頭部同肩膀放鬆貼地'] },
   { id: 'ss-calf', mode: 'static', name: '小腿拉伸', area: '小腿', dose: '每邊 30 秒',
     desc: '雙手扶牆，一腳向後伸直、腳跟踩地，前腳屈膝。',
+    steps: ['面向牆，雙手撐牆', '一腳向後踏，腳尖指向前', '後腳伸直、腳跟踩實，前膝慢慢屈', '小腿有拉緊感就停住，之後換邊'],
     tips: ['後腳腳尖朝前', '腳跟唔好離地'] },
   { id: 'ss-child', mode: 'static', name: '嬰兒式', area: '下背／全身放鬆', dose: '60 秒',
     desc: '跪坐，上身向前伏低，雙手前伸，額頭貼地，配合深呼吸放鬆。',
+    steps: ['跪喺墊上，臀部向後坐向腳跟', '上身向前伏低，雙手伸直放地上', '額頭放低，每次呼氣令胸口再沉少少', '想拉背闊肌：雙手一齊移向左邊停一陣，再移向右邊'],
     tips: ['每次呼氣放鬆多啲'] },
 ];
 
@@ -338,37 +353,45 @@ Object.assign(EXERCISES, {
     mistakes: ['抬得過高令腰過度反弓', '動作太快', '圓背'] },
 });
 
-// 訓練計劃。ex：[動作 id, 組數×次數, 補充提示（可省略）]
+// 按訓練部位配熱身（訓練前）同拉伸（訓練後），值係 STRETCHES 嘅 id
+const ROUTINES = {
+  chest: { warm: ['st-jog','st-arm-circle','st-band-pull-apart','st-cat-cow'], cool: ['ss-chest','ss-shoulder','ss-triceps','ss-child'] },
+  back: { warm: ['st-jog','st-arm-circle','st-cat-cow','st-band-pull-apart'], cool: ['ss-child','ss-shoulder','ss-chest'] },
+  arm: { warm: ['st-jog','st-arm-circle','st-band-pull-apart','st-cat-cow'], cool: ['ss-shoulder','ss-triceps','ss-chest','ss-child'] },
+  leg: { warm: ['st-jog','st-hip-circle','st-bodyweight-squat','st-world-greatest'], cool: ['ss-quad','ss-hamstring','ss-hip-flexor','ss-calf'] },
+};
+
+// 訓練計劃。type 對應 ROUTINES；ex：[動作 id, 組數×次數, 補充提示（可省略）]
 const PLANS = [
   { id: 'coach', label: '我的教練計劃',
     note: '教練編排，按原有次序做。訓練前先做動態熱身，完成後做靜態拉伸。',
     days: [
-      { short: '胸', title: '胸部日', ex: [
+      { short: '胸', type: 'chest', title: '胸部日', ex: [
         ['dips','3×10–12'], ['incline-machine-press','3×10–12'], ['chest-press-machine','3×10–12','器械或繩索平板推胸'],
         ['pec-deck','3×12–15'], ['incline-push-up','3×盡力','下胸，做到做唔到為止'], ['db-overhead-extension','3×12–15'] ] },
-      { short: '背', title: '背部日', ex: [
+      { short: '背', type: 'back', title: '背部日', ex: [
         ['chin-up','3×8–10'], ['row-machine','3×10–12'], ['single-arm-pulldown','3×8–10'],
         ['chest-supported-row','3×10–12'], ['face-pull','3×10–12'], ['barbell-curl','3×10–12'] ] },
-      { short: '手臂', title: '手臂日（連肩膀）', ex: [
+      { short: '手臂', type: 'arm', title: '手臂日（連肩膀）', ex: [
         ['smith-shoulder-press','3×8–12'], ['lateral-raise','3×12–15'], ['reverse-fly-machine','3×12–15'],
         ['single-arm-pushdown','3×10–12'], ['db-preacher-curl','3×8–10'], ['reverse-pushdown','3×10–12'], ['hammer-curl','3×10–12'] ] },
-      { short: '腿', title: '腿部日', ex: [
+      { short: '腿', type: 'leg', title: '腿部日', ex: [
         ['smith-squat','3×8–10','史密斯或哈克深蹲機'], ['back-extension','4×10–12'], ['hip-abduction','3×10–12'],
         ['hip-adduction','3×10–12'], ['leg-curl','3×10–12'], ['leg-extension','3×10–12'] ] },
     ] },
   { id: 'friend', label: '新手薄肌',
     note: '俾新手朋友：每週 4 日（例如一、二、四、五），每次約 45–60 分鐘。訓練前先做動態熱身，完成後做靜態拉伸。第 1–2 星期每個重量動作只做 2 組，揀做完仲有力再做 3 下嘅重量；第 3 星期起照表做，每組留大約 2 下。所有組數都做到次數上限、動作又標準，下次先加少少重量。手臂日之前已經喺胸日同背日練過手臂，所以呢日以肩膀為主，手臂輕量就夠。想收身可以喺完結後加 10–15 分鐘斜坡快走。關節刺痛要即刻停。飲食：蛋白質每日約每公斤體重 1.6 g，偏瘦就食多少少、偏胖就食少少（用「身體數據」計），每晚瞓 7–9 小時。',
     days: [
-      { short: '胸', title: '胸＋三頭', ex: [
+      { short: '胸', type: 'chest', title: '胸＋三頭', ex: [
         ['chest-press-machine','3×10–12'], ['incline-machine-press','2×10–12'], ['pec-deck','2×12–15'],
         ['incline-push-up','2×8–12'], ['triceps-pushdown','2×10–12'], ['db-overhead-extension','2×12–15'] ] },
-      { short: '背', title: '背＋二頭', ex: [
+      { short: '背', type: 'back', title: '背＋二頭', ex: [
         ['lat-pulldown','3×10–12'], ['seated-row','3×10–12'], ['row-machine','2×10–12'],
         ['face-pull','2×12–15'], ['biceps-curl','2×10–12'], ['hammer-curl','2×10–12'] ] },
-      { short: '手臂', title: '手臂日（連肩膀）', ex: [
+      { short: '手臂', type: 'arm', title: '手臂日（連肩膀）', ex: [
         ['shoulder-press','3×10–12'], ['lateral-raise','3×12–15'], ['reverse-fly-machine','2×12–15'],
         ['db-preacher-curl','2×10–12'], ['single-arm-pushdown','2×10–12'], ['plank','2×20–40秒','核心'] ] },
-      { short: '腿', title: '腿部日', ex: [
+      { short: '腿', type: 'leg', title: '腿部日', ex: [
         ['leg-press','3×10–12'], ['goblet-squat','2×10–12'], ['leg-curl','3×10–12'],
         ['leg-extension','2×12–15'], ['back-extension','2×10–12'], ['calf-raise','3×12–15'] ] },
     ] },
