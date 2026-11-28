@@ -357,16 +357,19 @@ const PLANS = [
         ['hip-adduction','3×10–12'], ['leg-curl','3×10–12'], ['leg-extension','3×10–12'] ] },
     ] },
   { id: 'friend', label: '新手薄肌',
-    note: '俾新手朋友：每週 3 日（例如一、三、五），每次約 45–60 分鐘。第 1–2 星期每個重量動作只做 2 組，做完仲有力再做 3 下嘅重量就夠；第 3 星期起照表做，每組留大約 2 下。所有組數都做到次數上限、動作又標準，下次先加少少重量。關節刺痛要即刻停。飲食：蛋白質每日約每公斤體重 1.6 g，偏瘦就食多少少、偏胖就食少少（用「身體數據」計），每晚瞓 7–9 小時。',
+    note: '俾新手朋友：每週 4 日（例如一、二、四、五），每次約 45–60 分鐘。訓練前先做動態熱身，完成後做靜態拉伸。第 1–2 星期每個重量動作只做 2 組，揀做完仲有力再做 3 下嘅重量；第 3 星期起照表做，每組留大約 2 下。所有組數都做到次數上限、動作又標準，下次先加少少重量。手臂日之前已經喺胸日同背日練過手臂，所以呢日以肩膀為主，手臂輕量就夠。想收身可以喺完結後加 10–15 分鐘斜坡快走。關節刺痛要即刻停。飲食：蛋白質每日約每公斤體重 1.6 g，偏瘦就食多少少、偏胖就食少少（用「身體數據」計），每晚瞓 7–9 小時。',
     days: [
-      { short: 'A', title: '全身 A', ex: [
-        ['leg-press','3×10–12'], ['chest-press-machine','3×10–12'], ['lat-pulldown','3×10–12'],
-        ['shoulder-press','2×10–12'], ['plank','3×20–40秒'], ['treadmill-incline','10–15 分鐘','收尾有氧'] ] },
-      { short: 'B', title: '全身 B', ex: [
-        ['goblet-squat','3×10–12'], ['incline-machine-press','2×10–12'], ['seated-row','3×10–12'],
-        ['lateral-raise','2×12–15'], ['biceps-curl','2×10–12'], ['dead-bug','2×8/邊'], ['rowing-machine','8–10 分鐘','收尾有氧'] ] },
-      { short: 'C', title: '全身 C', ex: [
-        ['lunge','2×8–10/邊'], ['leg-curl','2×10–12'], ['incline-push-up','3×8–12'],
-        ['row-machine','3×10–12'], ['face-pull','2×12–15'], ['triceps-pushdown','2×10–12'], ['treadmill-incline','10–15 分鐘','收尾有氧'] ] },
+      { short: '胸', title: '胸＋三頭', ex: [
+        ['chest-press-machine','3×10–12'], ['incline-machine-press','2×10–12'], ['pec-deck','2×12–15'],
+        ['incline-push-up','2×8–12'], ['triceps-pushdown','2×10–12'], ['db-overhead-extension','2×12–15'] ] },
+      { short: '背', title: '背＋二頭', ex: [
+        ['lat-pulldown','3×10–12'], ['seated-row','3×10–12'], ['row-machine','2×10–12'],
+        ['face-pull','2×12–15'], ['biceps-curl','2×10–12'], ['hammer-curl','2×10–12'] ] },
+      { short: '手臂', title: '手臂日（連肩膀）', ex: [
+        ['shoulder-press','3×10–12'], ['lateral-raise','3×12–15'], ['reverse-fly-machine','2×12–15'],
+        ['db-preacher-curl','2×10–12'], ['single-arm-pushdown','2×10–12'], ['plank','2×20–40秒','核心'] ] },
+      { short: '腿', title: '腿部日', ex: [
+        ['leg-press','3×10–12'], ['goblet-squat','2×10–12'], ['leg-curl','3×10–12'],
+        ['leg-extension','2×12–15'], ['back-extension','2×10–12'], ['calf-raise','3×12–15'] ] },
     ] },
 ];
