@@ -208,64 +208,6 @@ const EXERCISES = {
     mistakes: ['衝刺強度不足', '休息時間縮得太短'] },
 };
 
-// 訓練計劃：goal × days
-const PLANS = {
-  muscle: {
-    label: '增肌',
-    3: { name: '全身訓練 ×3（入門增肌）', days: [
-      { title: '全身 A', ex: [['goblet-squat','3×8–12'],['db-press','3×8–12'],['seated-row','3×10–12'],['shoulder-press','2×10'],['plank','3×30–45秒']] },
-      { title: '全身 B', ex: [['leg-press','3×10–12'],['lat-pulldown','3×8–12'],['incline-db-press','3×10'],['rdl','3×8–10'],['biceps-curl','2×12']] },
-      { title: '全身 C', ex: [['lunge','3×10/邊'],['chest-press-machine','3×10'],['db-row','3×10/邊'],['lateral-raise','3×12–15'],['dead-bug','3×10/邊']] } ] },
-    4: { name: '上下肢分化 ×4', days: [
-      { title: '上肢 A（推重點）', ex: [['bench-press','4×6–8'],['shoulder-press','3×8–10'],['incline-db-press','3×10'],['lateral-raise','3×12–15'],['triceps-pushdown','3×10–12']] },
-      { title: '下肢 A', ex: [['squat','4×6–8'],['rdl','3×8–10'],['leg-press','3×10–12'],['leg-curl','3×12'],['calf-raise','4×12–15']] },
-      { title: '上肢 B（拉重點）', ex: [['lat-pulldown','4×8–10'],['seated-row','3×10'],['db-row','3×10/邊'],['face-pull','3×15'],['biceps-curl','3×10–12']] },
-      { title: '下肢 B', ex: [['deadlift','3×5'],['lunge','3×10/邊'],['leg-curl','3×12'],['calf-raise','3×15'],['hanging-knee-raise','3×10–12']] } ] },
-    5: { name: '推拉腿＋上下肢 ×5', days: [
-      { title: '推（胸肩三頭）', ex: [['bench-press','4×6–8'],['incline-db-press','3×10'],['shoulder-press','3×8–10'],['lateral-raise','3×15'],['triceps-pushdown','3×12']] },
-      { title: '拉（背二頭）', ex: [['deadlift','3×5'],['lat-pulldown','4×8–10'],['seated-row','3×10'],['face-pull','3×15'],['biceps-curl','3×12']] },
-      { title: '腿', ex: [['squat','4×6–8'],['rdl','3×8–10'],['leg-press','3×12'],['leg-curl','3×12'],['calf-raise','4×15']] },
-      { title: '上肢', ex: [['db-press','3×10'],['db-row','3×10/邊'],['shoulder-press','3×10'],['biceps-curl','3×12'],['triceps-pushdown','3×12']] },
-      { title: '下肢＋核心', ex: [['goblet-squat','3×12'],['lunge','3×10/邊'],['leg-curl','3×12'],['plank','3×45秒'],['hanging-knee-raise','3×10']] } ] },
-  },
-  fatloss: {
-    label: '減脂',
-    3: { name: '全身力量＋有氧 ×3', days: [
-      { title: '全身力量 A', ex: [['goblet-squat','3×12'],['db-press','3×12'],['seated-row','3×12'],['plank','3×40秒'],['treadmill-incline','15–20 分鐘']] },
-      { title: '全身力量 B', ex: [['leg-press','3×12'],['lat-pulldown','3×12'],['shoulder-press','3×12'],['dead-bug','3×10/邊'],['rowing-machine','12–15 分鐘']] },
-      { title: '力量＋間歇', ex: [['lunge','3×12/邊'],['push-up','3×力竭'],['db-row','3×12/邊'],['hiit-bike','8 輪']] } ] },
-    4: { name: '力量×3＋有氧×1', days: [
-      { title: '上肢力量', ex: [['db-press','3×10–12'],['lat-pulldown','3×10–12'],['shoulder-press','3×10'],['biceps-curl','2×12'],['triceps-pushdown','2×12']] },
-      { title: '下肢力量', ex: [['squat','3×8–10'],['rdl','3×10'],['lunge','3×10/邊'],['calf-raise','3×15'],['plank','3×45秒']] },
-      { title: '間歇有氧', ex: [['hiit-bike','8 輪'],['rowing-machine','10 分鐘'],['dead-bug','3×10/邊']] },
-      { title: '全身力量', ex: [['goblet-squat','3×12'],['seated-row','3×12'],['chest-press-machine','3×12'],['hanging-knee-raise','3×10'],['treadmill-incline','20 分鐘']] } ] },
-    5: { name: '力量×3＋有氧×2', days: [
-      { title: '推', ex: [['db-press','3×10'],['shoulder-press','3×10'],['lateral-raise','3×15'],['triceps-pushdown','3×12'],['treadmill-incline','15 分鐘']] },
-      { title: '拉', ex: [['lat-pulldown','3×10'],['seated-row','3×10'],['face-pull','3×15'],['biceps-curl','3×12'],['rowing-machine','10 分鐘']] },
-      { title: '腿', ex: [['squat','3×8–10'],['rdl','3×10'],['leg-curl','3×12'],['calf-raise','3×15'],['plank','3×45秒']] },
-      { title: '間歇有氧', ex: [['hiit-bike','8 輪'],['dead-bug','3×10/邊']] },
-      { title: '低強度有氧', ex: [['treadmill-incline','30–40 分鐘']] } ] },
-  },
-  beginner: {
-    label: '完全新手',
-    3: { name: '新手適應期 ×3（4–6 星期）', days: [
-      { title: '第 1 日', ex: [['leg-press','2×12'],['chest-press-machine','2×12'],['seated-row','2×12'],['plank','2×20–30秒'],['treadmill-incline','10 分鐘']] },
-      { title: '第 2 日', ex: [['goblet-squat','2×10'],['lat-pulldown','2×12'],['shoulder-press','2×10'],['dead-bug','2×8/邊'],['rowing-machine','8 分鐘']] },
-      { title: '第 3 日', ex: [['lunge','2×8/邊'],['db-press','2×10'],['db-row','2×10/邊'],['push-up','2×力竭（可跪姿）'],['treadmill-incline','10 分鐘']] } ] },
-    4: { name: '新手進階 ×4', days: [
-      { title: '上肢', ex: [['chest-press-machine','3×10'],['lat-pulldown','3×10'],['shoulder-press','2×10'],['biceps-curl','2×12']] },
-      { title: '下肢', ex: [['leg-press','3×12'],['goblet-squat','3×10'],['leg-curl','2×12'],['calf-raise','2×15']] },
-      { title: '核心＋有氧', ex: [['plank','3×30秒'],['dead-bug','3×8/邊'],['treadmill-incline','20 分鐘']] },
-      { title: '全身', ex: [['goblet-squat','3×10'],['db-press','3×10'],['seated-row','3×10'],['face-pull','2×15']] } ] },
-    5: { name: '新手加量 ×5', days: [
-      { title: '胸＋三頭', ex: [['chest-press-machine','3×10'],['db-press','3×10'],['triceps-pushdown','3×12']] },
-      { title: '背＋二頭', ex: [['lat-pulldown','3×10'],['seated-row','3×10'],['biceps-curl','3×12']] },
-      { title: '腿', ex: [['leg-press','3×12'],['goblet-squat','3×10'],['leg-curl','3×12'],['calf-raise','3×15']] },
-      { title: '肩＋核心', ex: [['shoulder-press','3×10'],['lateral-raise','3×12'],['face-pull','3×15'],['plank','3×30秒']] },
-      { title: '有氧＋拉伸', ex: [['treadmill-incline','25 分鐘'],['rowing-machine','10 分鐘']] } ] },
-  },
-};
-
 // ---- 三分化（推拉腿）補充動作 ----
 Object.assign(EXERCISES, {
   'cable-fly': { name: '繩索夾胸', target: '胸大肌', equip: '雙滑輪機', level: '中級',
@@ -294,38 +236,6 @@ Object.assign(EXERCISES, {
     mistakes: ['用腰部過度反弓代替臀部', '腳位太近或太遠'] },
 });
 
-// ---- 推拉腿（PPL）----
-PLANS.ppl = {
-  label: '推拉腿（PPL）',
-  3: { name: '推拉腿 ×3（每週一輪）', note: '建議安排：週一 推、週三 拉、週五 腿（或隔日輪流）。每個肌群每週練 1 次，每次容量較高，適合有時間間隔休息嘅人。', days: [
-    { title: '推（胸・肩・三頭）', ex: [['bench-press','4×6–8'],['incline-db-press','3×8–10'],['shoulder-press','3×8–10'],['cable-fly','3×12–15'],['lateral-raise','4×12–15'],['triceps-pushdown','3×10–12'],['overhead-triceps','3×10–12']] },
-    { title: '拉（背・二頭・後肩）', ex: [['deadlift','3×5'],['pull-up','4×6–10'],['seated-row','3×10'],['db-row','3×10/邊'],['face-pull','3×15'],['biceps-curl','3×10–12'],['hammer-curl','3×10–12']] },
-    { title: '腿（股四・腿後・臀・小腿）', ex: [['squat','4×6–8'],['rdl','3×8–10'],['leg-press','3×10–12'],['leg-extension','3×12–15'],['leg-curl','3×12'],['hip-thrust','3×10'],['calf-raise','4×12–15']] } ] },
-  6: { name: '推拉腿 ×6（每肌群每週 2 次）', note: '建議安排：推、拉、腿、休息、推、拉、腿。A 日重量重、次數少；B 日重量輕、次數多。恢復唔夠（睡眠、飲食）就唔好強行做 6 日，退回 3 日或 4 日更有效。', days: [
-    { title: '推 A（重）', ex: [['bench-press','4×5–6'],['shoulder-press','3×6–8'],['incline-db-press','3×8'],['lateral-raise','3×12–15'],['triceps-pushdown','3×8–10']] },
-    { title: '拉 A（重）', ex: [['deadlift','3×4–5'],['pull-up','4×5–8'],['seated-row','3×8'],['face-pull','3×15'],['biceps-curl','3×8–10']] },
-    { title: '腿 A（重）', ex: [['squat','4×5–6'],['rdl','3×6–8'],['leg-press','3×10'],['leg-curl','3×10–12'],['calf-raise','4×10–12']] },
-    { title: '推 B（量）', ex: [['incline-db-press','4×10–12'],['chest-press-machine','3×12'],['shoulder-press','3×10–12'],['cable-fly','3×12–15'],['lateral-raise','4×15'],['overhead-triceps','3×12']] },
-    { title: '拉 B（量）', ex: [['lat-pulldown','4×10–12'],['db-row','3×10–12/邊'],['seated-row','3×12'],['face-pull','3×15–20'],['hammer-curl','3×12'],['biceps-curl','3×12']] },
-    { title: '腿 B（量）', ex: [['goblet-squat','3×12'],['lunge','3×10–12/邊'],['hip-thrust','3×10–12'],['leg-extension','3×12–15'],['leg-curl','3×12–15'],['calf-raise','4×15']] } ] },
-};
-
-// ---- 三分化：胸＋三頭／背＋二頭／腿＋肩（按個人身形分析加強腿、小腿、肩寬、上胸）----
-PLANS.split3 = {
-  label: '三分化（胸三頭／背二頭／腿肩）',
-  3: { name: '三分化 ×3（每週一輪）', note: '建議安排：週一 胸＋三頭、週三 背＋二頭、週五 腿＋肩。重點：腿同小腿（腿肩日大量腿部＋胸日加小腿）、肩寬（側平舉每週 2 次）、上胸（上斜推舉排首位）、背闊（引體上升＋高位下拉）。腿肩日動作較多，約 75–90 分鐘，先做深蹲，肩部放後面；時間唔夠可減少 1 個腿部孤立動作。', days: [
-    { title: '胸＋三頭（上胸優先）', ex: [['incline-db-press','4×8–10','重點・上胸'],['bench-press','3×6–8'],['cable-fly','3×12–15'],['lateral-raise','3×15','重點・肩寬'],['triceps-pushdown','3×10–12'],['overhead-triceps','3×10–12'],['calf-raise','3×15','重點・小腿']] },
-    { title: '背＋二頭（背闊＋後肩）', ex: [['deadlift','3×5'],['pull-up','4×6–10','重點・背闊'],['lat-pulldown','3×10–12','重點・背闊'],['seated-row','3×10'],['face-pull','3×15'],['biceps-curl','3×10–12'],['hammer-curl','3×10–12']] },
-    { title: '腿＋肩（腿、小腿、側肩）', ex: [['squat','4×6–8','重點・腿'],['rdl','3×8–10'],['leg-press','3×10–12','重點・腿'],['leg-extension','3×12–15'],['leg-curl','3×10–12'],['calf-raise','4×12–15','重點・小腿'],['shoulder-press','3×8–10'],['lateral-raise','4×12–20','重點・肩寬']] } ] },
-  6: { name: '三分化 ×6（每肌群每週 2 次）', note: '建議安排：胸三頭、背二頭、腿肩、休息，再重複一輪。A 日重量重、次數少；B 日重量輕、次數多。小腿同側平舉每週都練 2 次以上。恢復唔夠（睡眠、飲食）就退回每週 3 日。', days: [
-    { title: '胸＋三頭 A（重）', ex: [['incline-db-press','4×6–8','重點・上胸'],['bench-press','3×5–6'],['cable-fly','3×12'],['triceps-pushdown','3×8–10'],['calf-raise','3×12','重點・小腿']] },
-    { title: '背＋二頭 A（重）', ex: [['deadlift','3×4–5'],['pull-up','4×5–8','重點・背闊'],['seated-row','3×8'],['face-pull','3×15'],['biceps-curl','3×8–10']] },
-    { title: '腿＋肩 A（重）', ex: [['squat','4×5–6','重點・腿'],['rdl','3×6–8'],['leg-curl','3×10–12'],['calf-raise','4×10–12','重點・小腿'],['shoulder-press','3×6–8'],['lateral-raise','4×12–15','重點・肩寬']] },
-    { title: '胸＋三頭 B（量）', ex: [['db-press','3×10–12'],['incline-db-press','3×12','重點・上胸'],['cable-fly','3×15'],['lateral-raise','3×15–20','重點・肩寬'],['overhead-triceps','3×12'],['triceps-pushdown','3×12–15']] },
-    { title: '背＋二頭 B（量）', ex: [['lat-pulldown','4×10–12','重點・背闊'],['db-row','3×10–12/邊'],['seated-row','3×12'],['face-pull','3×15–20'],['hammer-curl','3×12'],['biceps-curl','3×12'],['calf-raise','3×15','重點・小腿']] },
-    { title: '腿＋肩 B（量）', ex: [['leg-press','3×12','重點・腿'],['lunge','3×10–12/邊'],['leg-extension','3×12–15'],['leg-curl','3×12'],['calf-raise','4×15','重點・小腿'],['shoulder-press','3×10–12'],['lateral-raise','4×15–20','重點・肩寬']] } ] },
-};
-
 // ---- 教練計劃用嘅補充動作（機械／繩索／史密斯）----
 Object.assign(EXERCISES, {
   'smith-bench': { name: '史密斯機平板臥推', target: '胸大肌、三頭、前肩', equip: '史密斯機＋臥推凳', level: '入門',
@@ -344,8 +254,8 @@ Object.assign(EXERCISES, {
     desc: '站姿推出繩索。滑輪調高、向前下方推出偏向下胸；調到胸口高度則係中胸（示範圖係胸口高度）。',
     steps: ['雙滑輪調至所需高度，一腳前一腳後站穩', '手握手柄貼近胸口', '向前（高位時向前下）推出到手臂接近伸直', '慢慢放回'],
     mistakes: ['身體前後搖擺借力', '重量過大令肩膀前移'] },
-  'row-machine': { name: '單手划船機', target: '背闊肌、中背', equip: '坐姿划船機（單側）', level: '入門',
-    desc: '一邊一邊拉，左右力量唔平均時會更容易發現，亦可以拉得更徹底。',
+  'row-machine': { name: '器械划船', target: '背闊肌、中背', equip: '划船機', level: '入門',
+    desc: '坐喺划船機向後拉手把；可以雙手一齊拉，亦可以一邊一邊拉去修正左右唔平均。',
     steps: ['調整座位令手把與胸同高，挺胸坐直', '將手肘拉向身後，肩胛夾緊', '頂端停一秒，慢慢放回'],
     mistakes: ['身體扭轉借力', '聳肩'] },
   'hip-abduction': { name: '髖外展機', target: '臀中肌', equip: '髖外展機', level: '入門',
@@ -382,19 +292,81 @@ Object.assign(EXERCISES, {
     mistakes: ['背部圓起', '啞鈴離開身體', '變成屈膝深蹲'] },
 });
 
-// ---- Ben 教練計劃（優化版）：每週 4 日 ----
-PLANS.bencoach = {
-  label: 'Ben 教練計劃（優化版）',
-  4: { name: '胸／背／腿／肩手 ×4', note: '根據教練原計劃調整：重點係腿同小腿（補咗提踵、腿屈伸）、肩寬（側平舉每週 2 次）、背闊（引體向上排第一）同上胸（上斜臥推排第一）。去咗窄握推胸機同單手寬握下拉（同其他動作重複）；下胸用健身房專門嘅下斜推胸機；髖外展／內收機改成選做。強度約 70–80%，每組留 1–2 下力氣；所有組數都做到次數上限就加重量。複合動作休息 2–3 分鐘，孤立動作 1–2 分鐘。', days: [
-    { title: '胸部日', ex: [['incline-db-press','4×8–12','重點・上胸'],['smith-bench','3×10–12'],['pec-deck','3×12–15'],['decline-chest-press','3×10–12','重點・下胸'],['reverse-pushdown','3×12–15'],['lateral-raise','3×12–15','重點・肩寬']] },
-    { title: '背部日', ex: [['pull-up','4×盡可能多','重點・背闊'],['seated-row','3×10–12'],['row-machine','3×8–10'],['lat-pulldown','3×10–12'],['hammer-curl','3×10–12'],['calf-raise','3×12–15','重點・小腿']] },
-    { title: '腿部日', ex: [['smith-squat','4×8–10','重點・腿'],['db-rdl','4×8–10','重點・腿'],['lunge','3×8–10'],['leg-extension','3×12–15','重點・腿'],['leg-curl','3×10–12'],['calf-raise','4×12–15','重點・小腿'],['hip-abduction','2×12–15（選做）'],['hip-adduction','2×12–15（選做）']] },
-    { title: '肩＋手臂日', ex: [['shoulder-press','3×8–12'],['lateral-raise','4×12–15','重點・肩寬'],['reverse-fly-machine','3×12–15'],['face-pull','2×12–15'],['single-arm-pushdown','3×10–12'],['db-overhead-extension','3×10–12'],['barbell-curl','3×8–10']] } ] },
-};
-
 Object.assign(EXERCISES, {
   'decline-chest-press': { name: '下斜推胸機', target: '胸大肌（偏下胸）', equip: '下斜推胸機', level: '入門',
     desc: '坐姿向前下方推出手把，專門刺激胸肌下緣，機械軌跡固定，可以安全推到接近力竭。',
     steps: ['調整座位令手把起始位置約喺胸下緣', '背貼靠墊，胸挺起、肩胛向後收', '向前下方推出直到手臂接近伸直', '頂端停一秒，慢慢放回，唔好完全放低到停靠位'],
     mistakes: ['聳肩', '背部離開靠墊', '放回得太快', '推到手肘完全鎖死'] },
 });
+
+Object.assign(EXERCISES, {
+  'dips': { name: '雙槓撐體', target: '下胸、三頭、前肩', equip: '雙槓（可用輔助機）', level: '中級',
+    desc: '雙手撐雙槓，身體稍為前傾下降再撐起。做唔到可用輔助撐體機。',
+    steps: ['雙手撐直，肩膀下沉', '上身稍為前傾，慢慢屈肘下降', '降到上臂大約與地面平行', '用胸同三頭撐返起'],
+    mistakes: ['下降太深令肩膀痛', '聳肩', '擺盪借力'] },
+  'incline-machine-press': { name: '上斜推胸機', target: '上胸、前肩、三頭', equip: '上斜推胸機', level: '入門',
+    desc: '坐姿向前上方推出手把，針對上胸。',
+    steps: ['調整座位令手把起始位置約喺胸上緣', '背貼靠墊，肩胛向後收', '向前上方推到手臂接近伸直', '慢慢放回'],
+    mistakes: ['聳肩', '背部離開靠墊', '手肘完全鎖死'] },
+  'incline-push-up': { name: '手撐高掌上壓', target: '下胸、三頭', equip: '長凳或箱', level: '入門',
+    desc: '雙手撐喺凳上做掌上壓，重點落喺下胸；撐得越高越容易。',
+    steps: ['雙手撐喺凳邊，略寬於肩', '身體由頭至腳成直線', '胸口貼近凳邊', '推返起'],
+    mistakes: ['塌腰', '臀部翹高', '手肘過度外張'] },
+  'chin-up': { name: '反手引體上升', target: '背闊肌、二頭', equip: '單槓（可用輔助機）', level: '中級',
+    desc: '掌心向自己握槓，把身體拉到下巴過槓，二頭參與較多。',
+    steps: ['反手握槓，約與肩同寬或略窄', '肩胛先下沉', '拉到下巴過槓', '慢慢放低到手臂接近伸直'],
+    mistakes: ['擺盪借力', '只做半程', '聳肩'] },
+  'single-arm-pulldown': { name: '單手繩索下拉', target: '背闊肌', equip: '高位滑輪＋單手把', level: '入門',
+    desc: '一手一手向下拉，行程較大，容易感受背闊肌發力。',
+    steps: ['固定好膝墊，單手握高位手把', '肩胛下沉，手肘拉向身側', '底部停一秒', '慢慢放回到手臂伸直'],
+    mistakes: ['身體扭轉或後仰借力', '只用手臂拉'] },
+  'chest-supported-row': { name: '俯臥上斜啞鈴划船', target: '中背、背闊肌、後肩', equip: '可調凳＋啞鈴', level: '入門',
+    desc: '胸口伏喺上斜凳上划船，身體有支撐，較難借力，下背負擔細。',
+    steps: ['凳調到約 30–45°，胸口伏上去', '雙手持啞鈴自然垂下', '手肘向後拉，肩胛夾緊', '慢慢放低'],
+    mistakes: ['胸口離開凳面借力', '聳肩'] },
+  'smith-shoulder-press': { name: '史密斯肩推', target: '三角肌、三頭', equip: '史密斯機＋凳', level: '入門',
+    desc: '坐喺史密斯機下向上推，軌跡固定，容易控制重量。',
+    steps: ['凳放喺槓下方偏後，背部挺直', '握距略寬於肩', '槓降到下巴至額頭高度', '垂直推起，唔好鎖死手肘'],
+    mistakes: ['腰部過度後仰', '槓降得太低令肩膀痛'] },
+  'db-preacher-curl': { name: '啞鈴牧師椅彎舉', target: '肱二頭肌', equip: '牧師椅＋啞鈴', level: '入門',
+    desc: '上臂貼住斜墊彎舉，身體借唔到力，二頭受力集中。',
+    steps: ['腋下貼住墊上緣，上臂平放', '彎舉到頂端收緊', '慢慢放低到手臂接近伸直'],
+    mistakes: ['手肘離開墊', '底部用力彈起或猛然伸直'] },
+  'back-extension': { name: '背伸展（臀背伸展）', target: '下背、臀部、大腿後側', equip: '羅馬椅／背伸展機', level: '入門',
+    desc: '俯身喺羅馬椅上，由髖部屈曲再伸直到身體成一直線。',
+    steps: ['墊喺髖部下方，腳踝固定', '背部保持平直，由髖部向下屈', '用臀同大腿後側發力抬起到身體成直線'],
+    mistakes: ['抬得過高令腰過度反弓', '動作太快', '圓背'] },
+});
+
+// 訓練計劃。ex：[動作 id, 組數×次數, 補充提示（可省略）]
+const PLANS = [
+  { id: 'coach', label: '我的教練計劃',
+    note: '教練編排，按原有次序做。訓練前先做動態熱身，完成後做靜態拉伸。',
+    days: [
+      { short: '胸', title: '胸部日', ex: [
+        ['dips','3×10–12'], ['incline-machine-press','3×10–12'], ['chest-press-machine','3×10–12','器械或繩索平板推胸'],
+        ['pec-deck','3×12–15'], ['incline-push-up','3×盡力','下胸，做到做唔到為止'], ['db-overhead-extension','3×12–15'] ] },
+      { short: '背', title: '背部日', ex: [
+        ['chin-up','3×8–10'], ['row-machine','3×10–12'], ['single-arm-pulldown','3×8–10'],
+        ['chest-supported-row','3×10–12'], ['face-pull','3×10–12'], ['barbell-curl','3×10–12'] ] },
+      { short: '手臂', title: '手臂日（連肩膀）', ex: [
+        ['smith-shoulder-press','3×8–12'], ['lateral-raise','3×12–15'], ['reverse-fly-machine','3×12–15'],
+        ['single-arm-pushdown','3×10–12'], ['db-preacher-curl','3×8–10'], ['reverse-pushdown','3×10–12'], ['hammer-curl','3×10–12'] ] },
+      { short: '腿', title: '腿部日', ex: [
+        ['smith-squat','3×8–10','史密斯或哈克深蹲機'], ['back-extension','4×10–12'], ['hip-abduction','3×10–12'],
+        ['hip-adduction','3×10–12'], ['leg-curl','3×10–12'], ['leg-extension','3×10–12'] ] },
+    ] },
+  { id: 'friend', label: '新手薄肌',
+    note: '俾新手朋友：每週 3 日（例如一、三、五），每次約 45–60 分鐘。第 1–2 星期每個重量動作只做 2 組，做完仲有力再做 3 下嘅重量就夠；第 3 星期起照表做，每組留大約 2 下。所有組數都做到次數上限、動作又標準，下次先加少少重量。關節刺痛要即刻停。飲食：蛋白質每日約每公斤體重 1.6 g，偏瘦就食多少少、偏胖就食少少（用「身體數據」計），每晚瞓 7–9 小時。',
+    days: [
+      { short: 'A', title: '全身 A', ex: [
+        ['leg-press','3×10–12'], ['chest-press-machine','3×10–12'], ['lat-pulldown','3×10–12'],
+        ['shoulder-press','2×10–12'], ['plank','3×20–40秒'], ['treadmill-incline','10–15 分鐘','收尾有氧'] ] },
+      { short: 'B', title: '全身 B', ex: [
+        ['goblet-squat','3×10–12'], ['incline-machine-press','2×10–12'], ['seated-row','3×10–12'],
+        ['lateral-raise','2×12–15'], ['biceps-curl','2×10–12'], ['dead-bug','2×8/邊'], ['rowing-machine','8–10 分鐘','收尾有氧'] ] },
+      { short: 'C', title: '全身 C', ex: [
+        ['lunge','2×8–10/邊'], ['leg-curl','2×10–12'], ['incline-push-up','3×8–12'],
+        ['row-machine','3×10–12'], ['face-pull','2×12–15'], ['triceps-pushdown','2×10–12'], ['treadmill-incline','10–15 分鐘','收尾有氧'] ] },
+    ] },
+];

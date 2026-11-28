@@ -170,28 +170,11 @@
 
   <!-- 訓練計劃 -->
   <section class="panel" id="tab-plan">
-    <div class="card">
-      <h2>訓練計劃推薦</h2>
-      <div class="grid">
-        <label>目標
-          <select id="plan-goal">
-            <option value="bencoach">Ben 教練計劃（優化版）</option>
-            <option value="split3">三分化（胸三頭／背二頭／腿肩）</option>
-            <option value="ppl">推拉腿（PPL）</option>
-            <option value="muscle">增肌</option>
-            <option value="fatloss">減脂</option>
-            <option value="beginner">完全新手</option>
-          </select>
-        </label>
-        <label>每週訓練日數
-          <select id="plan-days"></select>
-        </label>
-      </div>
-      <p class="note">每日動作由上至下按優先次序排列（編號即做嘅次序）：先做大重量複合動作，再做孤立動作；標示「重點」係針對較弱部位，精力最好嘅時候先做。每日訓練前先做「動態熱身」，完成後做「靜態拉伸」。同一肌群之間至少休息 48 小時。重量以最後 2 下仍能保持動作標準為準。</p>
-    </div>
-    <h3 class="plan-name" id="plan-name"></h3>
-    <p class="note" id="plan-note"></p>
-    <div id="plan-days-list"></div>
+    <div class="seg" id="plan-switch"></div>
+    <div class="days" id="day-switch"></div>
+    <h2 class="day-title" id="day-title"></h2>
+    <ol class="exlist" id="plan-list"></ol>
+    <details class="card howto"><summary>訓練說明</summary><p class="note" id="plan-note"></p></details>
   </section>
 
   <!-- 動作庫 -->

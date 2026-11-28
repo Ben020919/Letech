@@ -179,16 +179,26 @@
   $('#water-ex').addEventListener('input', () => { store.set('water-ex', $('#water-ex').value); renderWater(); });
 
   /* ---------- 動作卡 ---------- */
-  function exCard(id, dose, tag, n) {
+  const exPair = (dir, id, name) =>
+    `<div class="pair">${imgTag(dir, id + '-1', name)}${imgTag(dir, id + '-2', name)}<span class="tag a">起始</span><span class="tag b">完成</span></div>`;
+  const exChips = (e) => `<div class="chips"><span>${e.target}</span><span>${e.equip}</span><span>${e.level}</span></div>`;
+  const exSteps = (e) => `<div class="lbl">步驟</div><ol>${e.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+        <div class="lbl">常見錯誤</div><ul class="bad">${e.mistakes.map(s => `<li>${s}</li>`).join('')}</ul>`;
+  function exCard(id) {
     const e = EXERCISES[id]; if (!e) return '';
-    return `<article class="ex"><div class="pair">${imgTag('exercises', id + '-1', e.name)}${imgTag('exercises', id + '-2', e.name)}<span class="tag a">起始</span><span class="tag b">完成</span></div>
-      <div class="body"><h4>${n ? `<span class="no">${n}</span>` : ''}${e.name}</h4>
-      <div class="chips">${dose ? `<span class="dose">${dose}</span>` : ''}${tag ? `<span class="focus">${tag}</span>` : ''}<span>${e.target}</span><span>${e.equip}</span><span>${e.level}</span></div>
+    return `<article class="ex">${exPair('exercises', id, e.name)}
+      <div class="body"><h4>${e.name}</h4>${exChips(e)}
       <p>${e.desc}</p>
-      <details><summary>動作步驟與常見錯誤</summary>
-        <div class="lbl">步驟</div><ol>${e.steps.map(s => `<li>${s}</li>`).join('')}</ol>
-        <div class="lbl">常見錯誤</div><ul class="bad">${e.mistakes.map(s => `<li>${s}</li>`).join('')}</ul>
-      </details></div></article>`;
+      <details><summary>動作步驟與常見錯誤</summary>${exSteps(e)}</details></div></article>`;
+  }
+  // 訓練計劃用嘅精簡列：一行一個動作，撳開先睇示範（同一時間只開一個）
+  function exRow([id, dose, hint], n) {
+    const e = EXERCISES[id]; if (!e) return '';
+    return `<li><details class="ex" name="plan-ex">
+      <summary><span class="no">${n}</span>${imgTag('exercises', id + '-1', e.name)}
+        <span class="nm">${e.name}<small>${hint || e.target}</small></span><b>${dose}</b></summary>
+      ${exPair('exercises', id, e.name)}
+      <div class="body">${exChips(e)}<p>${e.desc}</p>${exSteps(e)}</div></details></li>`;
   }
 
   /* ---------- 拉伸 ---------- */
@@ -203,35 +213,34 @@
         <div class="chips"><span class="dose">${s.dose}</span><span>${s.area}</span></div>
         <p>${s.desc}</p><ul>${s.tips.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
   }
-  $$('.seg button').forEach(b => b.addEventListener('click', () => {
-    $$('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  $$('#tab-stretch .seg button').forEach(b => b.addEventListener('click', () => {
+    $$('#tab-stretch .seg button').forEach(x => x.classList.toggle('on', x === b));
     stretchMode = b.dataset.mode; renderStretch();
   }));
 
   /* ---------- 訓練計劃 ---------- */
-  // 每個目標提供嘅訓練日數不同（三分化係 3／6 日），按目標重建選項
-  function syncPlanDays(keep) {
-    const g = $('#plan-goal').value, sel = $('#plan-days');
-    const days = Object.keys(PLANS[g]).filter(k => /^\d+$/.test(k));
-    sel.innerHTML = days.map(d => `<option value="${d}">${d} 日</option>`).join('');
-    sel.value = days.includes(String(keep)) ? String(keep) : days[0];
-  }
+  const saved = store.get('plan', {});
+  let planId = PLANS.some(p => p.id === saved.p) ? saved.p : PLANS[0].id;
+  let dayIdx = Number.isInteger(saved.d) ? saved.d : 0;
   function renderPlan() {
-    const g = $('#plan-goal').value, d = $('#plan-days').value;
-    store.set('plan', { g, d });
-    const plan = PLANS[g][d];
-    $('#plan-name').textContent = `${PLANS[g].label}｜${plan.name}`;
-    $('#plan-note').textContent = plan.note || '';
-    $('#plan-note').hidden = !plan.note;
-    $('#plan-days-list').innerHTML = plan.days.map((day, i) =>
-      `<div class="day"><h3><em>第 ${i + 1} 日</em>${day.title}</h3>
-       <div class="cards">${day.ex.map(([id, dose, tag], n) => exCard(id, dose, tag, n + 1)).join('')}</div></div>`).join('');
+    const plan = PLANS.find(p => p.id === planId);
+    if (!plan.days[dayIdx]) dayIdx = 0;
+    const day = plan.days[dayIdx];
+    store.set('plan', { p: planId, d: dayIdx });
+    const btn = (attr, val, label, on) => `<button type="button" data-${attr}="${val}" class="${on ? 'on' : ''}" aria-pressed="${on}">${label}</button>`;
+    $('#plan-switch').innerHTML = PLANS.map(p => btn('plan', p.id, p.label, p.id === planId)).join('');
+    $('#day-switch').innerHTML = plan.days.map((d, i) => btn('day', i, `<small>第 ${i + 1} 日</small>${d.short}`, i === dayIdx)).join('');
+    $('#day-title').innerHTML = `${day.title}<small>${day.ex.length} 個動作 · 撳一下睇示範</small>`;
+    $('#plan-list').innerHTML = day.ex.map((x, n) => exRow(x, n + 1)).join('');
+    $('#plan-note').textContent = plan.note;
   }
-  const sp = store.get('plan', null);
-  if (sp && PLANS[sp.g]) $('#plan-goal').value = sp.g;
-  syncPlanDays(sp && sp.d);
-  $('#plan-goal').addEventListener('change', () => { syncPlanDays($('#plan-days').value); renderPlan(); });
-  $('#plan-days').addEventListener('change', renderPlan);
+  $('#tab-plan').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.plan) { planId = b.dataset.plan; dayIdx = 0; }
+    else if (b.dataset.day) dayIdx = +b.dataset.day;
+    else return;
+    renderPlan();
+  });
 
   /* ---------- 動作庫 ---------- */
   function renderLib(q = '') {
@@ -342,6 +351,7 @@
     $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
     $('#profile').style.display = ['body', 'food', 'water'].includes(name) ? '' : 'none';
     history.replaceState(null, '', '#' + name);
+    $('#tabs button.on').scrollIntoView({ block: 'nearest', inline: 'center' }); // 手機上令目前分頁唔會被切走
     window.scrollTo({ top: 0 });
     if (name === 'progress') renderProgress();
   }
