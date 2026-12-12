@@ -1,7 +1,7 @@
 """員工自助標籤打印 API.
 
 兩個功能:
-1) 搜尋產品(用智能查詢中心嘅 search_data,支援中文)→ 一鍵自動打印(food+jelly 自動合併)
+1) 搜尋產品(用 unified_api 嘅 search_data,支援中文)→ 一鍵自動打印(food+jelly 自動合併)
 2) 自助 Repack:員工自己輸入 barcode + 商品名 + 數量,打印 Repack 標
 """
 
@@ -84,20 +84,20 @@ def detect_label_types_from_matches(matches) -> List[str]:
 
 
 # ────────────────────────────────────────────────────────────
-# 1. 搜尋 endpoint — 改用智能查詢中心 search_data(支援中文)
+# 1. 搜尋 endpoint — 用 search_data(支援中文)
 # ────────────────────────────────────────────────────────────
 @router.get("/search")
 def search_products(q: str, limit: int = 200):
-    """以智能查詢中心嘅 search_data 搜尋(支援中文模糊),再 enrich master DB 嘅 label types。
+    """以 search_data 搜尋(支援中文模糊),再 enrich master DB 嘅 label types。
 
-    預設 limit=200,同智能查詢中心一致(原本 20 太少,大關鍵字會被斬)。"""
+    預設 limit=200(原本 20 太少,大關鍵字會被斬)。"""
     q = (q or "").strip()
     if not q:
         return {"results": []}
 
     df = load_search_db()
     if df is None or df.empty:
-        return {"results": [], "warning": "智能查詢中心嘅資料庫未載入"}
+        return {"results": [], "warning": "搜尋專用資料庫未載入 — 請喺呢一頁下面上載"}
 
     # 同 unified_api 一樣嘅模糊搜尋(中文 OK)
     q_low = q.lower()
