@@ -111,7 +111,11 @@ def ensure_schema(url, path):
 
 def initialize():
     with connect() as db:
-        if db.pg:
+        # PostgreSQL checks database CREATE before honoring IF NOT EXISTS.
+        # A pre-provisioned schema only needs USAGE and CREATE on that schema.
+        if db.pg and not db.run(
+            "SELECT 1 FROM pg_namespace WHERE nspname = 'mission'"
+        ).fetchone():
             db.run("CREATE SCHEMA IF NOT EXISTS mission")
             db.run("REVOKE ALL ON SCHEMA mission FROM PUBLIC")
         db.run(
