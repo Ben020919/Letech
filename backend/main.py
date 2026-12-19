@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 import os
 import shutil # 🌟 引入檔案清理工具
 from routers import inspection 
+from mission.api import router as mission_router
 
 # 匯入各個模組
 from services.yummy_api import router as yummy_router
@@ -16,6 +17,7 @@ from services.label_tool_api import router as label_tool_router
 from services.unified_api import search_router
 
 app = FastAPI()
+app.include_router(mission_router)
 
 # 允許跨域請求 (讓前端可以連線)
 app.add_middleware(

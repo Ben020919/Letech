@@ -1,0 +1,518 @@
+.ms {
+  height: 100%;
+  overflow: auto;
+  background: #f2f6f5;
+  color: #143534;
+  font:
+    15px/1.55 Inter,
+    'PingFang HK',
+    sans-serif;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  --teal: #066958;
+  --line: #d9e5e1;
+}
+.ms * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.ms h1,
+.ms h2,
+.ms h3,
+.ms p {
+  margin: 0;
+}
+.ms h1 {
+  font-size: 30px;
+  letter-spacing: -0.04em;
+}
+.ms h2 {
+  font-size: 19px;
+}
+.ms p {
+  color: #536e69;
+  margin: 7px 0 12px;
+}
+.ms a,
+.ms small {
+  color: var(--teal);
+  font-weight: 600;
+}
+.ms small {
+  font-size: 13px;
+}
+.ms button,
+.ms input,
+.ms select,
+.ms textarea {
+  max-width: 100%;
+  font: inherit;
+  border: 1px solid #c9dad5;
+  border-radius: 10px;
+  background: white;
+  color: inherit;
+  padding: 9px 13px;
+  min-height: 43px;
+}
+.ms button {
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.ms button:hover {
+  background: #e4f5ef;
+}
+.ms button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ms .primary,
+.ms .selected {
+  background: var(--teal);
+  color: white;
+  border-color: transparent;
+}
+.ms .primary:hover,
+.ms .selected:hover {
+  background: #124b45;
+}
+.ms .flat {
+  border-color: transparent;
+  background: transparent;
+}
+.ms label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+}
+.ms input:not([type='checkbox']),
+.ms select,
+.ms textarea {
+  width: 100%;
+  font-weight: 400;
+  font-size: 16px;
+}
+.ms input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  vertical-align: middle;
+  accent-color: var(--teal);
+}
+.ms input[type='time'] {
+  width: auto;
+}
+.ms .line,
+.ms .spread,
+.ms .mast,
+.ms .heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ms .spread,
+.ms .mast,
+.ms .heading {
+  justify-content: space-between;
+}
+.ms .shell {
+  max-width: 1180px;
+  margin: auto;
+  padding: 20px 24px 90px;
+}
+.ms.pt .shell {
+  max-width: 760px;
+}
+.ms .mast {
+  background: #113f3e;
+  border-radius: 17px;
+  padding: 17px 22px;
+  color: white;
+}
+.ms .mast button,
+.ms .mast a {
+  background: transparent;
+  color: #dcfff2;
+  border-color: #ffffff45;
+  font-size: 14px;
+}
+.ms .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -1px;
+  font-size: 23px;
+  color: white;
+}
+.ms .brand i {
+  background: #77edc8;
+  color: #143b37;
+  font: 700 23px/34px Inter;
+  text-align: center;
+  width: 34px;
+  border-radius: 10px;
+}
+.ms nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 15px 0;
+}
+.ms nav button:not(.selected) {
+  border-color: transparent;
+  background: transparent;
+}
+.ms nav button:hover:not(.selected) {
+  background: #deede9;
+}
+.ms .heading {
+  margin: 22px 0 18px;
+}
+.ms .dates input {
+  width: 157px;
+  padding: 8px;
+}
+.ms .panel,
+.ms .stats button,
+.ms .modal {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 3px 6px #18362904;
+}
+.ms .panel {
+  padding: 21px;
+  margin: 14px 0;
+}
+.ms .empty {
+  text-align: center;
+  padding: 56px 12px;
+}
+.ms .row {
+  border-top: 1px solid #e3ebe9;
+  padding: 14px 0;
+}
+.ms .panel > .row:first-of-type,
+.ms h2 + .row,
+.ms .panel > .spread + .row {
+  margin-top: 12px;
+}
+.ms .row p {
+  margin: 3px 0;
+}
+.ms .stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin: 15px 0 22px;
+}
+.ms.pt .stats {
+  grid-template-columns: repeat(5, 1fr);
+}
+.ms .stats button {
+  padding: 14px;
+  color: #56716b;
+  text-align: left;
+  font-size: 14px;
+}
+.ms .stats b {
+  display: block;
+  color: #173e39;
+  font-size: 27px;
+}
+.ms .stats .chosen {
+  background: #d8f7ec;
+  border-color: #5dbda4;
+  color: #004b3c;
+}
+.ms .task {
+  border-left: 5px solid #35a88e;
+}
+.ms .task.over {
+  border-left-color: #ea824b;
+}
+.ms .task.done {
+  border-left-color: #99b0a9;
+}
+.ms .task > .spread:first-child,
+.ms .task > .line {
+  margin-bottom: 12px;
+}
+.ms .num,
+.ms .badge {
+  background: #e5f6f0;
+  border-radius: 8px;
+  padding: 4px 9px;
+  color: #116453;
+  font-size: 14px;
+}
+.ms .red,
+.ms .gate [role='alert'] {
+  color: #b83429;
+}
+.ms .green {
+  color: #087561;
+}
+.ms .notice,
+.ms .note {
+  border-radius: 10px;
+  background: #fff1d8;
+  color: #824809;
+  padding: 12px;
+  border: 0;
+}
+.ms .note {
+  white-space: pre-wrap;
+  background: #f1f6f6;
+  color: #264343;
+}
+.ms aside[role='alert'] {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  background: #892c25;
+  color: white;
+  padding: 14px;
+  border-radius: 12px;
+  width: min(90%, 480px);
+  cursor: pointer;
+}
+.ms .shade {
+  position: fixed;
+  inset: 0;
+  background: #12363488;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.ms .modal {
+  width: min(620px, 100%);
+  padding: 22px;
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ms .modal header {
+  margin-bottom: 18px;
+}
+.ms form {
+  display: grid;
+  gap: 15px;
+  margin-top: 14px;
+}
+.ms .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ms .wide {
+  grid-column: 1/-1;
+}
+.ms .scroll {
+  overflow: auto;
+}
+.ms .timegrid {
+  min-width: 750px;
+  margin-top: 20px;
+}
+.ms .scale {
+  display: flex;
+  margin-left: 90px;
+}
+.ms .scale small {
+  flex: 1;
+}
+.ms .lane {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  margin: 10px 0;
+}
+.ms .lane div {
+  position: relative;
+  min-height: 35px;
+}
+.ms .lane i,
+.ms .lane span {
+  position: absolute;
+  inset-block: 0;
+  background: #deede9;
+  border-radius: 6px;
+}
+.ms .lane span {
+  overflow: hidden;
+  white-space: nowrap;
+  background: #1d786a;
+  color: white;
+  line-height: 35px;
+  font-size: 13px;
+  text-indent: 5px;
+  border-right: 1px solid white;
+}
+.ms .screen {
+  padding: 3vw;
+  background: #0f3535;
+  color: white;
+  min-height: 100%;
+  font-size: 1.5vw;
+}
+.ms .screen .panel,
+.ms .screen button {
+  color: #173934;
+}
+.ms .screen h2 {
+  font-size: 1.4em;
+}
+.ms .gate {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.ms .gate > section {
+  width: min(950px, 100%);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: white;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 20px 80px #103b3415;
+}
+.ms .intro {
+  background: #113e3e;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 62px;
+  color: white;
+  padding: 44px 44px 0;
+}
+.ms .intro h1 {
+  font-size: clamp(28px, 3.5vw, 46px);
+  line-height: 1.25;
+  margin: 16px 0;
+}
+.ms .intro p,
+.ms .intro small {
+  color: #b3e5d9;
+}
+.ms .intro svg {
+  margin: 0 -44px;
+}
+.ms .gate form {
+  align-self: center;
+  padding: 40px 12%;
+  margin: 0;
+}
+.ms .gate form h2 {
+  font-size: 26px;
+}
+.ms .gate form p {
+  margin: 0;
+}
+.ms .gate a {
+  font-size: 13px;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .ms .shell {
+    padding: 8px 10px 72px;
+  }
+  .ms .gate {
+    padding: 12px;
+    align-items: start;
+  }
+  .ms .gate > section {
+    grid-template-columns: 1fr;
+  }
+  .ms .intro {
+    padding: 18px 22px;
+    gap: 12px;
+    position: relative;
+  }
+  .ms .intro h1 {
+    margin: 0;
+    font-size: 23px;
+  }
+  .ms .intro p,
+  .ms .intro small {
+    display: none;
+  }
+  .ms .intro svg {
+    width: 38%;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+  }
+  .ms .gate form {
+    padding: 25px 20px;
+  }
+  .ms .mast {
+    padding: 13px;
+    gap: 10px;
+  }
+  .ms .mast .line {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .ms .mast button {
+    padding: 5px 8px;
+    min-height: 38px;
+  }
+  .ms .brand {
+    font-size: 20px;
+  }
+  .ms nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .ms nav button {
+    padding: 6px 1px;
+    font-size: 14px;
+  }
+  .ms .stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .ms .stats button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .ms.pt .stats button {
+    padding: 6px 0;
+    text-align: center;
+    font-size: 12px;
+  }
+  .ms .stats b {
+    font-size: 21px;
+  }
+  .ms .panel,
+  .ms .modal {
+    padding: 14px;
+  }
+  .ms .dates {
+    gap: 4px;
+  }
+  .ms .dates button {
+    padding: 7px 10px;
+  }
+  .ms .dates input {
+    width: 140px;
+  }
+  .ms .fields {
+    gap: 10px;
+  }
+  .ms .fields input,
+  .ms .fields select {
+    padding: 7px;
+    width: 100%;
+  }
+  .ms h2 {
+    font-size: 17px;
+  }
+  .ms .screen {
+    font-size: 17px;
+  }
+}

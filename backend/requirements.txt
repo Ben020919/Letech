@@ -10,3 +10,6 @@ supabase
 Pillow
 zxing-cpp
 requests
+psycopg[binary]>=3.2,<4
+pywebpush>=2,<3
+webauthn>=2.7,<3

@@ -1,0 +1,225 @@
+from unittest import TestCase
+from unittest.mock import patch
+from tempfile import TemporaryDirectory
+import os
+from datetime import datetime
+from fastapi.testclient import TestClient
+from mission.api import app
+from mission.store import HK, database
+from mission.keys import generate
+from mission.reminders import tick
+
+
+class Mission(TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.env = generate()
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                dict(
+                    self.env,
+                    MISSION_DATABASE_URL="",
+                    MISSION_SQLITE=tmp.name + "/test.db",
+                    MISSION_VAPID_SUBJECT="mailto:test@example.org",
+                    RENDER="",
+                ),
+            )
+        )
+        self.clock("14:50")
+        for mod in ("api", "work", "auth", "reminders", "store"):
+            self.enterContext(
+                patch("mission." + mod + ".now", side_effect=lambda: self.ts)
+            )
+        self.client = TestClient(app)
+        self.assertTrue(self.call("status")["setup"])
+        self.admin = self.login(
+            "setup",
+            name="主管",
+            key=self.env["MISSION_SETUP_KEY"],
+            password="a password 123",
+        )["token"]
+        self.change("staff", name="阿明", role="PT")
+        self.change("staff", name="FT1", role="FT", password="a password 345")
+        self.ft = self.login("password", name="FT1", password="a password 345")["token"]
+        self.pt = next(x["id"] for x in self.board()["people"] if x["role"] == "PT")
+
+    def clock(self, hm):
+        self.ts = datetime.fromisoformat("2026-12-19T" + hm).replace(tzinfo=HK)
+
+    def call(self, path, data=None, token="", status=200):
+        h = {"Authorization": "Bearer " + token}
+        url = "/api/mission/" + path
+        r = (
+            self.client.get(url, headers=h)
+            if data is None
+            else self.client.post(url, headers=h, json=data)
+        )
+        self.assertEqual(r.status_code, status, r.text)
+        return r.json()
+
+    def login(self, action, **args):
+        return self.call("login", dict(action=action, **args))
+
+    def board(self, token=None, day=""):
+        return self.call("board?day=" + day, token=token or self.admin)
+
+    def change(self, action, token=None, status=200, **args):
+        args.setdefault("revision", self.board()["revision"])
+        return self.call(
+            "change", dict(action=action, **args), token or self.admin, status
+        )
+
+    def bind(self):
+        self.change(
+            "shifts", self.ft, shifts={self.pt: dict(start="09:00", end="18:00")}
+        )
+        req = self.login("join", name="阿明")
+        self.phone = req["token"]
+        a = self.board(self.ft)["requests"][0]
+        self.assertEqual(a["code"], req["code"])
+        self.change("approve", self.ft, request=a["id"])
+        self.assertTrue(self.login("poll", token=self.phone)["approved"])
+
+    def task(self, **extra):
+        self.change(
+            "save",
+            title="包裝",
+            start="15:00",
+            end="16:00",
+            deadline="16:15",
+            need=1,
+            **extra
+        )
+        return self.board()["tasks"][-1]["id"]
+
+    def test_devices(self):
+        self.call("board", status=401)
+        self.change("staff", self.ft, 403, name="A", role="PT")
+        self.change("staff", status=409, name=" 阿明 ", role="PT")
+        self.login("join", name="阿明")
+        self.assertFalse(self.board()["requests"])
+        self.bind()
+        self.login("join", name="阿明")
+        self.assertFalse(self.board()["requests"])
+        self.assertNotIn("people", self.board(self.phone))
+        self.change("shifts", self.phone, 403, shifts={})
+        self.assertIn("challenge", self.change("registerOptions"))
+        self.clock("18:00")
+        self.assertTrue(self.board(self.phone)["locked"])
+        self.change("lunch", self.phone, 403, lunch=True)
+        self.change("unbind", self.ft, person=self.pt)
+        self.call("board", token=self.phone, status=401)
+
+    def test_work(self):
+        self.bind()
+        a = self.task()
+        b = self.task(after=a)
+        self.change("assign", self.ft, 409, task=a, ids=[self.pt], revision=0)
+        self.change("assign", self.ft, task=a, ids=[self.pt])
+        self.change("assign", self.ft, 409, task=b, ids=[self.pt])
+        self.assertEqual(len(self.board(self.phone)["tasks"]), 1)
+        self.change("help", self.phone, task=a, message="缺貨")
+        self.change("work", self.phone, 403, task=a, person="else", op="ack")
+        self.change("lunch", self.ft, lunch=True, person=self.pt)
+        self.change("work", self.phone, 409, task=a, person=self.pt, op="started")
+        self.change("lunch", self.phone, lunch=False)
+        for op in ("ack", "started", "done"):
+            self.change("work", self.phone, task=a, person=self.pt, op=op)
+        self.change("assign", self.ft, task=b, ids=[self.pt])
+        self.change("work", self.phone, 409, task=b, person=self.pt, op="started")
+        self.change("close", self.ft, task=a)
+        self.change("work", self.ft, task=b, person=self.pt, op="started")
+        self.change("close", self.ft, 422, task=b)
+        self.change("close", self.ft, task=b, reason="主管核實")
+
+    def test_templates(self):
+        self.task()
+        self.change("template", name="例行", days=[7])
+        self.ts = self.ts.replace(day=20)
+        self.admin = self.login("password", name="主管", password="a password 123")[
+            "token"
+        ]
+        tick()
+        self.assertEqual(len(self.board()["tasks"]), 1)
+        self.assertEqual(len(self.board()["tasks"]), 1)
+        args = dict(day="2026-12-21", openOnly=True, revision=None)
+        args["from"] = "2026-12-20"
+        self.change("copy", **args)
+        self.change("copy", status=422, **args)
+
+    def test_notifications(self):
+        self.bind()
+        self.change("assign", task=self.task(), ids=[self.pt])
+        self.call("tick", {}, status=403)
+        self.change(
+            "subscribe",
+            self.phone,
+            422,
+            subscription={"endpoint": "https://example.net/path"},
+        )
+        self.change(
+            "subscribe",
+            self.phone,
+            subscription=dict(
+                endpoint="https://fcm.googleapis.com/test",
+                keys={"auth": "abcd", "p256dh": "abc"},
+            ),
+        )
+        with patch(
+            "mission.reminders.send", side_effect=lambda job: (job, 201)
+        ) as sent:
+            for hm in ("14:50", "15:00", "15:05", "15:45", "16:00", "16:15"):
+                self.clock(hm)
+                tick()
+                self.assertEqual(tick()["sent"], 0)
+            self.assertTrue(sent.called)
+        with database() as db:
+            kinds = [x[0] for x in db.run("SELECT kind FROM @notes")]
+            for k in ("before", "start", "ending"):
+                self.assertEqual(kinds.count(k), 1)
+            self.assertEqual(kinds.count("deadline"), 2)
+        self.assertEqual(kinds.count("missing" + self.pt), 2)
+
+    def test_push_encoding(self):
+        from mission.reminders import send
+        from base64 import urlsafe_b64encode
+        from requests import Response
+
+        response = Response()
+        response.status_code = 201
+        sub = {
+            "endpoint": "https://fcm.googleapis.com/test",
+            "keys": {
+                "auth": urlsafe_b64encode(os.urandom(16)).decode(),
+                "p256dh": generate()["MISSION_VAPID_PUBLIC"],
+            },
+        }
+        with patch("requests.Session.request", return_value=response) as http:
+            self.assertEqual(send(("example", self.pt, sub, "測試", 0))[1], 201)
+            self.assertFalse(http.call_args.kwargs["allow_redirects"])
+            self.assertNotIn("測試".encode(), http.call_args.kwargs["data"])
+
+    def test_blocked_reminders(self):
+        self.bind()
+        a = self.task()
+        b = self.task(after=a)
+        self.change("assign", task=b, ids=[self.pt])
+        self.clock("15:05")
+        tick()
+        self.assertTrue(any("前置工作" in n["body"] for n in self.board()["notes"]))
+
+        def prompts():
+            return [
+                n for n in self.board(self.phone)["notes"] if "請開始工作" in n["body"]
+            ]
+
+        self.assertFalse(prompts())
+        self.change("lunch", self.phone, lunch=True)
+        self.change("close", task=a, reason="檢查完成")
+        tick()
+        self.assertFalse(prompts())
+        self.change("lunch", self.phone, lunch=False)
+        tick()
+        self.assertEqual(len(prompts()), 1)

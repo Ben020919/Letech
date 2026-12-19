@@ -5,6 +5,7 @@ import InspectionHub from './pages/InspectionHub';
 import InspectionZone from './pages/InspectionZone';
 import InspectionHistory from './pages/InspectionHistory';
 import './App.css';
+import Mission from './mission/Mission';
 
 // 🌟 自動切換測試與正式環境的 API 網址
 //   - 上線(Vercel build):用 Render
@@ -34,6 +35,7 @@ function Sidebar() {
 
   const menuItems = [
     { path: '/', icon: '🏠', label: '首頁' },
+    { path: '/mission', icon: '🎯', label: 'Mission 任務管理' },
     { path: '/inspection', icon: '🕵️‍♂️', label: '3PL 貨品檢測' },
     { path: '/yummy', icon: '🍔', label: 'Yummy 3PL' },
     { path: '/anymall', icon: '🛍️', label: 'Anymall 3PL' },
@@ -940,10 +942,10 @@ function FontPreloadOverlay({ state }) {
   );
 }
 
-function App() {
+function Warehouse() {
   const fontState = useFontPreload();
   return (
-    <Router>
+    <>
       <FontPreloadOverlay state={fontState} />
       <div className="app-container">
         <Sidebar />
@@ -968,8 +970,15 @@ function App() {
           </Routes>
         </div>
       </div>
-    </Router>
+    </>
   );
 }
 
+function App() {
+  return <Router><Routes>
+    <Route path="/mission" element={<Mission api={API_BASE_URL} />} />
+    <Route path="/my-tasks" element={<Mission api={API_BASE_URL} personal />} />
+    <Route path="*" element={<Warehouse />} />
+  </Routes></Router>;
+}
 export default App;
