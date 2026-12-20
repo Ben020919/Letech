@@ -1,3 +1,4 @@
+export const companyHours = { start: '10:00', end: '23:00' };
 export const tokenKey = 'letech.mission.session';
 export const pendingKey = 'letech.mission.pending';
 export async function request(

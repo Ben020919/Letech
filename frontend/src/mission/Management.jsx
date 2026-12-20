@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { roles, tm, shiftDate } from './client';
+import { roles, tm, shiftDate, companyHours } from './client';
 import { Assignment, Modal, Timeline } from './Tasks';
 
 export function Staff({ b, admin, me, act, name, busy }) {
@@ -156,6 +156,26 @@ export function Staff({ b, admin, me, act, name, busy }) {
   );
 }
 
+const shiftPresets = {
+  A: { start: '10:00', end: '14:00' },
+  B: { start: '14:00', end: '18:00' },
+  AB: { start: '10:00', end: '19:00' },
+  'B+': { start: '14:00', end: '19:00' },
+  BC: { start: '14:00', end: '23:00' },
+  C: { start: '19:00', end: '23:00' },
+  ABC: companyHours,
+};
+
+function shiftCode(shift) {
+  if (!shift) return '';
+  return (
+    Object.keys(shiftPresets).find((code) => {
+      const { start, end } = shiftPresets[code];
+      return shift.start === start && shift.end === end;
+    }) ?? 'custom'
+  );
+}
+
 export function Planner(props) {
   const { b, name, act, busy } = props;
   const [draft, set] = useState(null),
@@ -190,7 +210,11 @@ export function Planner(props) {
           return (
             <div className="spread row" key={i}>
               <span>
-                <b>{name(i)}</b> {s.start} – {s.end}{' '}
+                <b>{name(i)}</b>{' '}
+                <span className="badge">
+                  {shiftCode(s) === 'custom' ? '自訂' : shiftCode(s) + '更'}
+                </span>{' '}
+                {s.start} – {s.end}{' '}
                 {current
                   ? s.lunch
                     ? '午飯中'
@@ -234,7 +258,7 @@ export function Planner(props) {
       {task && <Assignment {...props} task={task} close={() => assign(null)} />}
       {draft && (
         <Modal title={'出勤 · ' + b.day} close={() => set(null)}>
-          <p>勾選當日上班同事，PT 在更次內才可使用。</p>
+          <p>直接選更即可登記出勤。勾選姓名預設為 ABC 更，亦可手動調整時間。</p>
           {b.people
             .filter((p) => p.active || draft.shifts[p.id])
             .map((p) => {
@@ -246,30 +270,50 @@ export function Planner(props) {
                     <input
                       type="checkbox"
                       checked={!!s}
-                      onChange={() =>
-                        update(i, s ? null : { start: '09:00', end: '18:00' })
-                      }
+                      onChange={() => update(i, s ? null : { ...companyHours })}
                     />
                     {p.name} · {roles[p.role]}
                     {!p.active && '（已停用）'}
                   </label>
-                  {s && (
-                    <div className="line">
-                      {['start', 'end'].map((k) => (
-                        <input
-                          key={k}
-                          aria-label={
-                            p.name + (k === 'start' ? '上班' : '下班')
-                          }
-                          type="time"
-                          value={s[k]}
-                          onChange={(e) =>
-                            update(i, { ...s, [k]: e.target.value })
-                          }
-                        />
+                  <div className="shift-picker">
+                    <select
+                      aria-label={p.name + '更次'}
+                      value={shiftCode(s)}
+                      onChange={(e) => {
+                        const preset = shiftPresets[e.target.value];
+                        update(i, preset ? { ...s, ...preset } : null);
+                      }}
+                    >
+                      <option value="">未排更</option>
+                      {Object.entries(shiftPresets).map(([code, times]) => (
+                        <option key={code} value={code}>
+                          {code}更 · {times.start} – {times.end}
+                        </option>
                       ))}
-                    </div>
-                  )}
+                      {shiftCode(s) === 'custom' && (
+                        <option value="custom" disabled>
+                          自訂時間
+                        </option>
+                      )}
+                    </select>
+                    {s && (
+                      <div className="shift-times">
+                        {['start', 'end'].map((k) => (
+                          <input
+                            key={k}
+                            aria-label={
+                              p.name + (k === 'start' ? '上班' : '下班')
+                            }
+                            type="time"
+                            value={s[k]}
+                            onChange={(e) =>
+                              update(i, { ...s, [k]: e.target.value })
+                            }
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}

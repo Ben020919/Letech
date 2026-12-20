@@ -516,3 +516,22 @@
     font-size: 17px;
   }
 }
+
+.ms .shift-picker {
+  width: min(100%, 282px);
+}
+.ms .shift-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.ms .shift-times input[type='time'] {
+  width: 100%;
+  padding-inline: 6px;
+}
+@media (max-width: 560px) {
+  .ms .shift-picker {
+    width: 100%;
+  }
+}

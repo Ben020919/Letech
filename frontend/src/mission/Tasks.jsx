@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { tm, groupStatus, pct, mins, shiftDate } from './client';
+import { tm, groupStatus, pct, mins, shiftDate, companyHours } from './client';
 
 export function Modal({ title, close, children }) {
   return (
@@ -598,11 +598,11 @@ export function Timeline({ b, name }) {
   const shifts = Object.keys(b.shifts);
   const hour = 60;
   const first = Math.min(
-    9,
+    mins(companyHours.start) / hour,
     ...shifts.map((i) => Math.floor(mins(b.shifts[i].start) / hour)),
   );
   const last = Math.max(
-    19,
+    mins(companyHours.end) / hour,
     ...shifts.map((i) => Math.ceil(mins(b.shifts[i].end) / hour)),
   );
   const range = (last - first) * hour;
@@ -613,6 +613,7 @@ export function Timeline({ b, name }) {
   return (
     <section className="panel">
       <h2>人手時間表</h2>
+      <small>公司上班時間 {companyHours.start} – {companyHours.end}</small>
       <div className="scroll">
         <div className="timegrid">
           <div className="scale">
