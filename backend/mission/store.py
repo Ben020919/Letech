@@ -62,16 +62,18 @@ class Store:
 
     def notify(self, person, message, key=None, task="", kind="info"):
         stamp = now().isoformat(timespec="seconds")
+        note_id = (key or uid()) + ":" + person
         self.run(
             """INSERT INTO @notes (id,recipient,stamp,body,task,kind)
                     VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING""",
-            (key or uid()) + ":" + person,
+            note_id,
             person,
             stamp,
             message,
             task,
             kind,
         )
+        return note_id
 
 
 @contextmanager
@@ -113,9 +115,12 @@ def initialize():
     with connect() as db:
         # PostgreSQL checks database CREATE before honoring IF NOT EXISTS.
         # A pre-provisioned schema only needs USAGE and CREATE on that schema.
-        if db.pg and not db.run(
-            "SELECT 1 FROM pg_namespace WHERE nspname = 'mission'"
-        ).fetchone():
+        if (
+            db.pg
+            and not db.run(
+                "SELECT 1 FROM pg_namespace WHERE nspname = 'mission'"
+            ).fetchone()
+        ):
             db.run("CREATE SCHEMA IF NOT EXISTS mission")
             db.run("REVOKE ALL ON SCHEMA mission FROM PUBLIC")
         db.run(

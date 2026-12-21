@@ -61,7 +61,7 @@ def set_password(p, value):
 
 
 def unbind(p):
-    for k in ("device", "expires", "subscription"):
+    for k in ("device", "expires", "subscription", "resume"):
         p.pop(k, None)
 
 
@@ -92,6 +92,7 @@ def public(p):
         **{k: p[k] for k in ("id", "name", "role", "active", "skills")},
         "bound": p.get("expires", 0) > now().timestamp(),
         "push": bool(p.get("subscription")),
+        "signedIn": bool(p.get("device")) and p.get("expires", 0) > now().timestamp(),
         "passkey": bool(p.get("passkey")),
     }
 
@@ -209,6 +210,24 @@ def login(db, data, ip):
         (p for p in people.values() if norm(p["name"]) == norm(name) and p["active"]),
         None,
     )
+    if (
+        action == "join"
+        and token
+        and p
+        and p["role"] == "PT"
+        and public(p)["bound"]
+        and secrets.compare_digest(p.get("resume", ""), hashed(token))
+    ):
+        require(
+            on_shift(db.day(date)["shifts"].get(p["id"]), clock),
+            "未到當值時間，已保留手機綁定。",
+        )
+        session_token = secrets.token_urlsafe(32)
+        p.pop("resume")
+        p["device"] = hashed(session_token)
+        db.put("people", people)
+        db.log(p["name"], "已綁定手機重新登入")
+        return dict(approved=True, token=session_token)
     if action == "join":
         token = secrets.token_urlsafe(32)
         code = str(secrets.randbelow(9000) + 1000)

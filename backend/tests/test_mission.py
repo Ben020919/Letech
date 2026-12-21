@@ -223,3 +223,75 @@ class Mission(TestCase):
         self.change("lunch", self.phone, lunch=False)
         tick()
         self.assertEqual(len(prompts()), 1)
+
+    def test_resume(self):
+        self.bind()
+        key = self.change("signout", self.phone)["resume"]
+        self.call("board", token=self.phone, status=401)
+        self.assertFalse(
+            self.login("join", name="阿明", token="invalid").get("approved")
+        )
+        self.assertFalse(self.board()["requests"])
+        self.clock("18:00")
+        self.call("login", dict(action="join", name="阿明", token=key), status=403)
+        self.clock("16:00")
+        fresh = self.login("join", name="阿明", token=key)["token"]
+        self.assertEqual(self.board(fresh)["me"]["id"], self.pt)
+        self.assertFalse(self.login("join", name="阿明", token=key).get("approved"))
+        key = self.change("signout", fresh)["resume"]
+        self.change("unbind", self.ft, person=self.pt)
+        self.assertFalse(self.login("join", name="阿明", token=key).get("approved"))
+        self.assertEqual(len(self.board()["requests"]), 1)
+
+    def subscribe(self):
+        self.change(
+            "subscribe",
+            self.phone,
+            subscription=dict(
+                endpoint="https://fcm.googleapis.com/test",
+                keys={"auth": "abcd", "p256dh": "abc"},
+            ),
+        )
+
+    @patch("mission.reminders.send", side_effect=lambda job: (job, 201))
+    def test_immediate(self, send):
+        self.bind()
+        self.subscribe()
+        task = self.task()
+        self.change("assign", task=task, ids=[self.pt])
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(
+            self.board()["tasks"][0]["crew"][self.pt]["delivery"], "accepted"
+        )
+        self.change("assign", task=task, ids=[self.pt])
+        self.assertEqual(send.call_count, 1)
+        self.change("resend", task=task, person=self.pt)
+        self.assertEqual(send.call_count, 2)
+        self.change("resend", status=409, task=task, person=self.pt)
+        self.change("work", self.phone, task=task, person=self.pt, op="ack")
+        self.change("resend", status=409, task=task, person=self.pt)
+
+    @patch("mission.reminders.send", side_effect=lambda job: (job, 201))
+    def test_shift_delivery(self, send):
+        self.bind()
+        self.subscribe()
+        self.change("shifts", shifts={self.pt: dict(start="15:00", end="18:00")})
+        self.clock("14:00")
+        task = self.task()
+        self.change("assign", task=task, ids=[self.pt])
+        tick()
+        self.assertFalse(send.called)
+        self.clock("15:00")
+        tick()
+        tick()
+        self.assertEqual(sum("新工作" in c.args[0][3] for c in send.call_args_list), 1)
+
+    @patch("mission.reminders.send", side_effect=lambda job: (job, 201))
+    def test_cancelled_delivery(self, send):
+        self.bind()
+        task = self.task()
+        self.change("assign", task=task, ids=[self.pt])
+        self.change("assign", task=task, ids=[])
+        self.subscribe()
+        tick()
+        self.assertFalse(any("新工作" in c.args[0][3] for c in send.call_args_list))

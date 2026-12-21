@@ -1,13 +1,21 @@
 import os
 import secrets
 
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Header
+from fastapi import (
+    BackgroundTasks,
+    FastAPI,
+    APIRouter,
+    HTTPException,
+    Request,
+    Response,
+    Header,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from .store import database, now
 from .auth import require, actor, login, public, unbind, passkey, on_shift, hashed
 from .work import valid_day, change, generate
-from .reminders import tick, subscription, vapid
+from .reminders import dispatch, tick, subscription, vapid
 
 load_dotenv()
 router = APIRouter(prefix="/api/mission", tags=["Mission"])
@@ -92,6 +100,22 @@ def board(response: Response, day: str = "", authorization: str = Header("")):
                 for k in ("owner", "lead", "reason"):
                     t.pop(k, None)
             return {**base, **data}
+        notices = {
+            c["notice"]: c
+            for t in data["tasks"]
+            for c in t["crew"].values()
+            if "notice" in c
+        }
+        if notices:
+            params = ",".join("?" for _ in notices)
+            for key, retry, tries in db.run(
+                f"SELECT id,retry,tries FROM @notes WHERE id IN ({params})", *notices
+            ):
+                notices[key]["delivery"] = (
+                    "accepted"
+                    if retry == -2
+                    else "failed" if retry < 0 else "retry" if tries else "pending"
+                )
         rows = db.run(
             "SELECT stamp,actor,body FROM @events WHERE day=? ORDER BY stamp DESC LIMIT 500",
             day,
@@ -106,18 +130,25 @@ def board(response: Response, day: str = "", authorization: str = Header("")):
             **data,
             people=[public(p) for p in people.values()],
             settings=db.get("settings"),
-            lastTick=db.get("lastTick")
+            lastTick=db.get("lastTick"),
         )
 
 
 @router.post("/change")
-def mutate(data: dict, authorization: str = Header("")):
+def mutate(data: dict, background: BackgroundTasks, authorization: str = Header("")):
     try:
         with database() as db:
             people, me = session(db, authorization)
             op = data["action"]
             day = data.get("day") or now().date().isoformat()
             valid_day(day)
+            if op == "signout" and me["role"] == "PT":
+                resume = secrets.token_urlsafe(32)
+                me.pop("device")
+                me["resume"] = hashed(resume)
+                db.put("people", people)
+                db.log(me["name"], "登出並保留手機綁定")
+                return {"resume": resume}
             if op == "logout":
                 unbind(me)
                 db.log(me["name"], "登出")
@@ -145,6 +176,8 @@ def mutate(data: dict, authorization: str = Header("")):
                 return result
             else:
                 change(db, me, people, day, data)
+                if op in ("assign", "resend"):
+                    background.add_task(dispatch, data["task"])
                 return {"ok": True}
             db.put("people", people)
             return {"ok": True}

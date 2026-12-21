@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from .store import database, now
@@ -126,26 +125,64 @@ def send(job):
 
 
 def tick():
+    with database() as db:
+        schedule(db, now())
+    return dispatch()
+
+
+def dispatch(task_id=None):
     ts = now()
     jobs = []
     with database() as db:
-        schedule(db, ts)
         if not vapid():
             return {"push": False}
         people = db.get("people")
-        shifts = db.day(ts.date().isoformat())["shifts"]
-        rows = db.run(
-            """SELECT id,recipient,body,tries,kind FROM @notes WHERE retry>=0 AND retry<=?
-                       AND stamp>? ORDER BY stamp LIMIT 100""",
-            int(ts.timestamp()),
-            (ts - timedelta(minutes=10)).isoformat(),
-        ).fetchall()
+        day = db.day(ts.date().isoformat())
+        shifts = day["shifts"]
+        clock = ts.strftime("%H:%M")
+        # Only current, outstanding assignments are eligible. Reassignment replaces
+        # the notice ID, so a cancelled or superseded job cannot fire on shift start.
+        pending = [
+            c["notice"]
+            for t in day["tasks"]
+            if not t.get("closed")
+            and (not task_id or t["id"] == task_id)
+            and clock < t["deadline"]
+            for c in t["crew"].values()
+            if "notice" in c and not c.get("ack")
+        ]
+        rows = (
+            []
+            if task_id
+            else db.run(
+                """SELECT id,recipient,body,tries,kind FROM @notes WHERE retry>=0 AND retry<=?
+            AND kind!='assignment' AND stamp>? ORDER BY stamp LIMIT 100""",
+                int(ts.timestamp()),
+                (ts - timedelta(minutes=10)).isoformat(),
+            ).fetchall()
+        )
+        if pending:
+            params = ",".join("?" for _ in pending)
+            rows.extend(
+                db.run(
+                    f"SELECT id,recipient,body,tries,kind FROM @notes WHERE retry>=0 AND retry<=? AND id IN ({params})",
+                    int(ts.timestamp()),
+                    *pending,
+                ).fetchall()
+            )
         for key, i, body, tries, kind in rows:
             p = people[i]
             sub = p.get("subscription")
-            valid = sub and p["active"] and p.get("expires", 0) > ts.timestamp()
+            valid = (
+                sub
+                and p.get("device")
+                and p["active"]
+                and p.get("expires", 0) > ts.timestamp()
+            )
             if p["role"] == "PT" and not on_shift(shifts.get(i), ts.strftime("%H:%M")):
                 valid = False
+            if not valid and kind == "assignment":
+                continue
             if valid:
                 jobs.append((key, i, sub, body, tries))
             db.run(
@@ -160,13 +197,14 @@ def tick():
     with database() as db:
         people = db.get("people")
         for (key, i, sub, body, tries), status in results:
-            retry = -1
+            # -2 means accepted by push provider, not acknowledged by employee.
+            retry = -2 if 200 <= status < 300 else -1
             if not 200 <= status < 300:
                 if status in (404, 410):
                     if people[i].get("subscription") == sub:
                         people[i].pop("subscription", None)
                 elif tries < 2:
-                    retry = int(time.time()) + 30
+                    retry = int(now().timestamp()) + 30
                 if retry < 0:
                     db.log("系統", people[i]["name"] + f" 推送未送達 ({status})")
             db.run("UPDATE @notes SET tries=tries+1,retry=? WHERE id=?", retry, key)

@@ -14,6 +14,7 @@ import { Tasks, Schedule, Report, Screen } from './Tasks';
 import { Staff, Planner, Templates, Inbox } from './Management';
 import './mission.css';
 
+const resumeKey = 'letech.mission.resume';
 const menus = [
   '今日任務',
   '任務排程',
@@ -32,7 +33,10 @@ function Brand() {
   );
 }
 function Login({ api, enter, personal }) {
-  const [mode, setMode] = useState(personal ? 'join' : 'password');
+  const remembered = localStorage.getItem(resumeKey);
+  const [mode, setMode] = useState(
+    personal || remembered ? 'join' : 'password',
+  );
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(() =>
@@ -58,8 +62,10 @@ function Login({ api, enter, personal }) {
           token: pending.token,
         });
         if (!alive) return;
-        if (r.approved) enter(pending.token);
-        else if (!r.pending) {
+        if (r.approved) {
+          localStorage.removeItem(resumeKey);
+          enter(pending.token);
+        } else if (!r.pending) {
           localStorage.removeItem(pendingKey);
           setPending(null);
           setError('申請未獲接受或已過期。請向 FT 核對出勤及裝置。');
@@ -82,9 +88,15 @@ function Login({ api, enter, personal }) {
       const res =
         e.nativeEvent.submitter?.value === 'key'
           ? await keyAuth(api, fields.name, false)
-          : await request(api, 'login', { ...fields, action: mode });
-      if (res.approved) enter(res.token);
-      else {
+          : await request(api, 'login', {
+              ...fields,
+              action: mode,
+              token: mode === 'join' ? remembered || '' : undefined,
+            });
+      if (res.approved) {
+        if (mode === 'join') localStorage.removeItem(resumeKey);
+        enter(res.token);
+      } else {
         localStorage.setItem(pendingKey, JSON.stringify(res));
         setPending(res);
       }
@@ -174,7 +186,9 @@ function Login({ api, enter, personal }) {
             <>
               <p>
                 {pt
-                  ? '首次使用請輸入主管登記嘅名字，並請 FT 當面確認。'
+                  ? remembered
+                    ? '已保留手機綁定。當值時輸入原本員工名稱即可登入。'
+                    : '首次使用請輸入主管登記嘅名字，並請 FT 當面確認。'
                   : '供主管及全職同事使用。'}
               </p>
               <label>
@@ -210,7 +224,9 @@ function Login({ api, enter, personal }) {
                 {busy
                   ? '處理中…'
                   : pt
-                    ? '申請綁定手機'
+                    ? remembered
+                      ? '重新登入'
+                      : '申請綁定手機'
                     : setup
                       ? '完成設定'
                       : '登入'}{' '}
@@ -230,7 +246,7 @@ function Login({ api, enter, personal }) {
                     setMode(pt ? 'password' : 'join');
                   }}
                 >
-                  {pt ? '主管 / FT 登入' : '兼職同事首次登入'}
+                  {pt ? '主管 / FT 登入' : '兼職同事登入'}
                 </button>
               )}
             </>
@@ -344,9 +360,11 @@ export default function Mission({ api, personal }) {
     }
   }
   async function act(action, args = {}) {
-    if (action === 'logout') {
+    if (action === 'logout' || action === 'signout') {
       try {
-        await request(api, 'change', { action }, token);
+        const result = await request(api, 'change', { action }, token);
+        if (result.resume) localStorage.setItem(resumeKey, result.resume);
+        else if (data.me.role === 'PT') localStorage.removeItem(resumeKey);
       } catch {
         setErr('登出失敗，請檢查網絡再試');
         return;
@@ -441,15 +459,25 @@ export default function Mission({ api, personal }) {
                 if (
                   confirm(
                     pt
-                      ? '登出會解除綁定，下次需要 FT 重新批准。'
+                      ? '登出會暫停推送並保留手機綁定。同一瀏覽器下次輸入名字即可登入。公用手機請用「解除綁定」。'
                       : '確認登出？',
                   )
                 )
-                  act('logout');
+                  act(pt ? 'signout' : 'logout');
               }}
             >
               登出
             </button>
+            {pt && (
+              <button
+                onClick={() => {
+                  if (confirm('解除綁定會登出及移除推送，下次需 FT 重新批准。'))
+                    act('logout');
+                }}
+              >
+                解除綁定
+              </button>
+            )}
           </div>
         </header>
         {!b.locked && (
@@ -544,11 +572,29 @@ export default function Mission({ api, personal }) {
                 >
                   {b.shifts[me.id]?.lunch ? '結束午飯' : '開始午飯'}
                 </button>
-                {!me.push && (
-                  <button onClick={() => setTab('通知中心')}>設定通知</button>
+                {(!me.push ||
+                  window.Notification?.permission !== 'granted') && (
+                  <button className="notice" onClick={() => setTab('通知中心')}>
+                    手機未開通知 · 前往設定
+                  </button>
                 )}
               </section>
             )}
+            {pt &&
+              page !== '通知中心' &&
+              b.tasks.some((t) => !t.closed && !t.crew[me.id]?.ack) && (
+                <button
+                  className="notice"
+                  role="status"
+                  onClick={() => switchPage('我的工作')}
+                >
+                  有新工作待確認 ·{' '}
+                  {b.tasks
+                    .filter((t) => !t.closed && !t.crew[me.id]?.ack)
+                    .map((t) => t.title)
+                    .join('、')}
+                </button>
+              )}
             <article key={page + b.day}>
               {page === menu[0] && <Tasks {...props} />}
               {page === '任務排程' && <Schedule {...props} />}

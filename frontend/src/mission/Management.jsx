@@ -58,7 +58,14 @@ export function Staff({ b, admin, me, act, name, busy }) {
               </b>{' '}
               {p.skills}
               <p>
-                {!p.active ? '已停用' : p.bound ? '已綁定' : '未登入'} · 推送
+                {!p.active
+                  ? '已停用'
+                  : p.bound
+                    ? p.signedIn === false
+                      ? '已綁定，已登出'
+                      : '已綁定'
+                    : '未登入'}{' '}
+                · 推送
                 {p.push ? '已開' : '未開'}{' '}
                 {p.passkey ? ' · 已設定通行密鑰' : ''}
               </p>

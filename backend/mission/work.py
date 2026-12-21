@@ -151,6 +151,15 @@ def roster(db, me, people, d):
     db.put("people", people)
 
 
+def assignment_note(db, i, t, when):
+    return db.notify(
+        i,
+        f"{when} {t['start']} · {t['title']} · 新工作，請確認",
+        task=t["id"],
+        kind="assignment",
+    )
+
+
 def change(db, me, people, when, d):
     a = d["action"]
     today = now().date().isoformat()
@@ -340,8 +349,23 @@ def change(db, me, people, when, d):
             for i in ids:
                 if i not in crew:
                     crew[i] = dict(assigned=stamp)
-                    tell(t, "新工作，請確認", [i])
+                    crew[i]["notice"] = assignment_note(db, i, t, when)
                     log(f"{t['title']} 分配予 {people[i]['name']}")
+        elif a == "resend":
+            i = d["person"]
+            require(
+                i in crew and not crew[i].get("ack") and not crew[i].get("done"),
+                "對方已確認或不在名單",
+                409,
+            )
+            require(
+                stamp > crew[i].get("reminded", "")
+                and stamp[:16] != crew[i].get("reminded", "")[:16],
+                "每分鐘只可重發一次",
+                409,
+            )
+            crew[i].update(notice=assignment_note(db, i, t, when), reminded=stamp)
+            log(f"重發 {t['title']} · {people[i]['name']}")
         elif a == "work":
             i = d["person"]
             require((not pt or i == who) and when == today and i in crew)

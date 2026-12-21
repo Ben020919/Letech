@@ -180,6 +180,22 @@ function Editor({ b, act, task: t, close, busy }) {
   );
 }
 
+function pushState(b, p, crew) {
+  if (crew?.delivery === 'accepted') return '推送服務已接收';
+  if (!b.vapid) return '未配置推送';
+  if (!p.bound) return p.role === 'PT' ? '手機未綁定' : '未登入';
+  if (p.signedIn === false) return '已登出，推送暫停';
+  if (!p.push) return '未開手機通知';
+  if (crew?.delivery === 'failed') return '推送失敗';
+  if (crew?.delivery === 'retry') return '等待重試';
+  const shift = b.shifts[p.id];
+  if (p.role === 'PT' && (b.day > b.today || shift?.start > tm(b.clock)))
+    return '上班後推送';
+  if (p.role === 'PT' && (!shift || shift.end <= tm(b.clock)))
+    return '非當值時段';
+  return crew?.delivery ? '等候推送' : '已訂閱';
+}
+
 export function Assignment({ task: t, close, b, people, act, busy }) {
   const [ids, set] = useState(Object.keys(t.crew));
   const match = (i) => t.skill && people[i].skills.includes(t.skill);
@@ -190,6 +206,9 @@ export function Assignment({ task: t, close, b, people, act, busy }) {
     <Modal title={'分配人手 · ' + t.title} close={close}>
       <p>
         {t.start} – {t.end} 已選 {ids.length} / {t.need} 人
+      </p>
+      <p>
+        只通知新加入嘅同事。未開推送仍會收到站內訊息，已分配可在任務內重發。
       </p>
       {!list.length && <p>請先到「人手調配」登記出勤。</p>}
       {list.map((i) => {
@@ -224,7 +243,8 @@ export function Assignment({ task: t, close, b, people, act, busy }) {
             />
             {people[i].name} {match(i) ? ' · 技能吻合' : ''}{' '}
             <small>
-              {s?.start}–{s?.end} {s?.lunch ? '午飯中' : ''} {blocked}
+              {s?.start}–{s?.end} {s?.lunch ? '午飯中' : ''} {blocked} ·{' '}
+              {pushState(b, people[i])}
             </small>
           </label>
         );
@@ -435,10 +455,31 @@ export function Tasks(props) {
                           : c.ack
                             ? '已確認'
                             : '待確認'}
+                      {!pt &&
+                        !c.ack &&
+                        !t.closed &&
+                        !old &&
+                        ' · ' +
+                          (tm(b.clock) >= t.deadline && today
+                            ? '已過限期'
+                            : pushState(b, props.people[i], c))}
                     </small>
                   </span>
                   {today && !t.closed && !c.done && (
                     <div className="line">
+                      {!pt && !c.ack && tm(b.clock) < t.deadline && (
+                        <button
+                          disabled={
+                            busy ||
+                            c.reminded?.slice(0, 16) === b.clock.slice(0, 16)
+                          }
+                          onClick={() => call('resend', { person: i })}
+                        >
+                          {c.reminded?.slice(0, 16) === b.clock.slice(0, 16)
+                            ? '已重發'
+                            : '重發通知'}
+                        </button>
+                      )}
                       {!c.ack && (
                         <button
                           disabled={busy}
@@ -613,7 +654,9 @@ export function Timeline({ b, name }) {
   return (
     <section className="panel">
       <h2>人手時間表</h2>
-      <small>公司上班時間 {companyHours.start} – {companyHours.end}</small>
+      <small>
+        公司上班時間 {companyHours.start} – {companyHours.end}
+      </small>
       <div className="scroll">
         <div className="timegrid">
           <div className="scale">
