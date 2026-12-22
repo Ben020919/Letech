@@ -32,6 +32,7 @@ function Editor({ b, act, task: t, close, busy }) {
     if (
       await act('save', {
         ...d,
+        deadline: d.deadline || d.end,
         task: t.id,
         need: +d.need,
         reminder: +d.reminder,
@@ -73,107 +74,112 @@ function Editor({ b, act, task: t, close, busy }) {
             defaultValue={t.end || '16:00'}
           />
         </label>
-        <label>
-          最遲完成
-          <input
-            required
-            type="time"
-            name="deadline"
-            defaultValue={t.deadline || '16:15'}
-          />
-        </label>
-        <label>
-          需要人數
-          <input
-            name="need"
-            type="number"
-            min="1"
-            max="100"
-            required
-            defaultValue={t.need || 1}
-          />
-        </label>
-        <label>
-          地點
-          <input name="place" defaultValue={t.place} maxLength="60" />
-        </label>
-        <label>
-          負責人
-          <select name="lead" defaultValue={t.lead}>
-            <option value="">全體管理人員</option>
-            {b.people
-              .filter((p) => p.active && p.role !== 'PT')
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          所需技能
-          <input name="skill" defaultValue={t.skill} placeholder="例如 包裝" />
-        </label>
-        <label>
-          提前提醒（分鐘）
-          <input
-            type="number"
-            name="reminder"
-            min="-1"
-            max="180"
-            defaultValue={t.reminder ?? -1}
-          />
-          <small>−1 跟系統設定，0 關閉</small>
-        </label>
-        <label className="wide">
-          前置任務
-          <select name="after" defaultValue={t.after}>
-            <option value="">無</option>
-            {b.tasks
-              .filter((x) => x.id !== t.id)
-              .map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.title}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          <span>
-            <input name="early" type="checkbox" defaultChecked={t.early} />{' '}
-            前置完成即提醒
-          </span>
-        </label>
-        <label>
-          <span>
-            <input type="checkbox" name="urgent" defaultChecked={t.urgent} />{' '}
-            緊急任務
-          </span>
-        </label>
-        <label>
-          關聯 3PL 區域
-          <select name="zone" defaultValue={zone}>
-            {['yummy', 'anymall', 'homey', 'hellobear'].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          檢測碼（選填）
-          <input
-            name="code"
-            inputMode="numeric"
-            pattern="[0-9]{5}"
-            defaultValue={code}
-            placeholder="5 位數"
-          />
-        </label>
-        <label className="wide">
-          工作說明
-          <textarea name="note" maxLength="600" defaultValue={t.note} />
-        </label>
+        <details className="wide task-options" open={Boolean(t.id)}>
+          <summary>更多設定</summary>
+          {!t.id && <small>預設 1 人 · 全體管理人員負責 · 跟系統提醒</small>}
+          <div className="fields">
+            <label>
+              最遲完成（留空跟預計完成）
+              <input
+                type="time"
+                name="deadline"
+                defaultValue={t.deadline || ''}
+              />
+            </label>
+            <label>
+              需要人數
+              <input
+                name="need"
+                type="number"
+                min="1"
+                max="100"
+                required
+                defaultValue={t.need || 1}
+              />
+            </label>
+            <label>
+              地點
+              <input name="place" defaultValue={t.place} maxLength="60" />
+            </label>
+            <label>
+              負責人
+              <select name="lead" defaultValue={t.lead}>
+                <option value="">全體管理人員</option>
+                {b.people
+                  .filter((p) => p.active && p.role !== 'PT')
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              所需技能
+              <input name="skill" defaultValue={t.skill} placeholder="例如 包裝" />
+            </label>
+            <label>
+              提前提醒（分鐘）
+              <input
+                type="number"
+                name="reminder"
+                min="-1"
+                max="180"
+                defaultValue={t.reminder ?? -1}
+              />
+              <small>−1 跟系統設定，0 關閉</small>
+            </label>
+            <label className="wide">
+              前置任務
+              <select name="after" defaultValue={t.after}>
+                <option value="">無</option>
+                {b.tasks
+                  .filter((x) => x.id !== t.id)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              <span>
+                <input name="early" type="checkbox" defaultChecked={t.early} />{' '}
+                前置完成即提醒
+              </span>
+            </label>
+            <label>
+              <span>
+                <input type="checkbox" name="urgent" defaultChecked={t.urgent} />{' '}
+                緊急任務
+              </span>
+            </label>
+            <label>
+              關聯 3PL 區域
+              <select name="zone" defaultValue={zone}>
+                {['yummy', 'anymall', 'homey', 'hellobear'].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              檢測碼（選填）
+              <input
+                name="code"
+                inputMode="numeric"
+                pattern="[0-9]{5}"
+                defaultValue={code}
+                placeholder="5 位數"
+              />
+            </label>
+            <label className="wide">
+              工作說明
+              <textarea name="note" maxLength="600" defaultValue={t.note} />
+            </label>
+          </div>
+        </details>
         <button className="primary wide" disabled={busy}>
-          儲存任務
+          {b.planning ? '儲存草稿' : '儲存任務'}
         </button>
       </form>
     </Modal>
@@ -208,7 +214,9 @@ export function Assignment({ task: t, close, b, people, act, busy }) {
         {t.start} – {t.end} 已選 {ids.length} / {t.need} 人
       </p>
       <p>
-        只通知新加入嘅同事。未開推送仍會收到站內訊息，已分配可在任務內重發。
+        {b.planning
+          ? '草稿不會通知員工。發佈後才生效。'
+          : '只通知新加入嘅同事。未開推送仍會收到站內訊息，已分配可在任務內重發。'}
       </p>
       {!list.length && <p>請先到「人手調配」登記出勤。</p>}
       {list.map((i) => {
@@ -244,7 +252,7 @@ export function Assignment({ task: t, close, b, people, act, busy }) {
             {people[i].name} {match(i) ? ' · 技能吻合' : ''}{' '}
             <small>
               {s?.start}–{s?.end} {s?.lunch ? '午飯中' : ''} {blocked} ·{' '}
-              {pushState(b, people[i])}
+              {b.planning ? '草稿' : pushState(b, people[i])}
             </small>
           </label>
         );
@@ -257,7 +265,7 @@ export function Assignment({ task: t, close, b, people, act, busy }) {
             close();
         }}
       >
-        確認分配並通知
+        {b.planning ? '儲存草稿分配' : '確認分配並通知'}
       </button>
     </Modal>
   );
@@ -322,7 +330,7 @@ export function Tasks(props) {
     [filter, select] = useState('');
   const list = b.tasks,
     old = b.day < b.today,
-    today = b.day === b.today;
+    today = !b.planning && b.day === b.today;
   const status = (t) => {
     if (!pt) return groupStatus(t, b);
     if (t.crew[me.id].done) return '已完成';
@@ -432,7 +440,9 @@ export function Tasks(props) {
               </small>
             )}
             {t.note && <p className="note">{t.note}</p>}
-            {t.inspection && <Inspection {...{ t, progress, b }} />}
+            {t.inspection && !b.planning && (
+              <Inspection {...{ t, progress, b }} />
+            )}
             {pt ? (
               <p>同組 · {t.team.join('、')}</p>
             ) : (
@@ -456,6 +466,7 @@ export function Tasks(props) {
                             ? '已確認'
                             : '待確認'}
                       {!pt &&
+                        !b.planning &&
                         !c.ack &&
                         !t.closed &&
                         !old &&

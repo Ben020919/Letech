@@ -210,7 +210,10 @@ export function Planner(props) {
         </div>
         {Object.entries(b.shifts).map(([i, s]) => {
           const current =
-            b.day === b.today && s.start <= tm(b.clock) && s.end > tm(b.clock);
+            !b.planning &&
+            b.day === b.today &&
+            s.start <= tm(b.clock) &&
+            s.end > tm(b.clock);
           const working = b.tasks.filter(
             (t) => !t.closed && t.crew[i]?.started && !t.crew[i].done,
           );
@@ -331,7 +334,7 @@ export function Planner(props) {
               if (await act('shifts', draft)) set(null);
             }}
           >
-            儲存出勤
+            {b.planning ? '儲存草稿更次' : '儲存出勤'}
           </button>
         </Modal>
       )}

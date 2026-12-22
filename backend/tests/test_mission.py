@@ -28,7 +28,7 @@ class Mission(TestCase):
             )
         )
         self.clock("14:50")
-        for mod in ("api", "work", "auth", "reminders", "store"):
+        for mod in ("api", "work", "auth", "reminders", "store", "planning"):
             self.enterContext(
                 patch("mission." + mod + ".now", side_effect=lambda: self.ts)
             )
@@ -295,3 +295,144 @@ class Mission(TestCase):
         self.subscribe()
         tick()
         self.assertFalse(any("新工作" in c.args[0][3] for c in send.call_args_list))
+
+    def weekly(self, day="", token=None):
+        return self.call("board?weekly=true&day=" + day, token=token or self.admin)
+
+    def plan(self, action, day="", **fields):
+        board = self.weekly(day)
+        plan = board["draft"] or board
+        fields.setdefault("revision", plan["revision"])
+        fields.setdefault("versions", {x["day"]: x["revision"] for x in board["week"]})
+        return self.change(action, day=day, draft=True, **fields)
+
+    def draft_task(self, day="", **fields):
+        self.plan(
+            "save",
+            day,
+            title="草稿工作",
+            need=1,
+            start="15:00",
+            end="16:00",
+            deadline="16:15",
+            **fields
+        )
+        return self.weekly(day)["draft"]["tasks"][-1]["id"]
+
+    def test_draft_is_private(self):
+        self.bind()
+        ft = self.board(self.ft)["notes"]
+        pt = self.board(self.phone)["notes"]
+        task = self.draft_task()
+        self.plan("assign", task=task, ids=[self.pt])
+        with patch("mission.reminders.send") as send:
+            tick()
+            self.assertFalse(send.called)
+        self.assertEqual(self.board(self.ft)["notes"], ft)
+        self.assertEqual(self.board(self.phone)["notes"], pt)
+        self.assertNotIn("week", self.weekly(token=self.phone))
+        self.assertFalse(self.weekly(token=self.ft)["draft"])
+        self.assertFalse(self.weekly(token=self.ft)["week"][5]["total"])
+        self.assertFalse(self.board()["tasks"])
+        self.change("publish", self.ft, 403)
+        self.change("save", self.ft, 403, draft=True)
+        self.change("shifts", self.phone, 403, draft=True)
+        self.plan("publish")
+        self.assertEqual(self.board(self.phone)["tasks"][0]["id"], task)
+        self.assertTrue(
+            any("草稿工作" in x["body"] for x in self.board(self.phone)["notes"])
+        )
+        self.assertIsNone(self.weekly()["draft"])
+        self.plan("publish", status=409)
+
+    def test_draft_does_not_replace_progress(self):
+        self.bind()
+        task = self.task()
+        self.change("assign", task=task, ids=[self.pt])
+        self.draft_task()
+        self.change("work", self.phone, person=self.pt, task=task, op="started")
+        self.assertTrue(self.weekly()["week"][5]["stale"])
+        self.plan("publish", status=409)
+        self.plan("discard")
+        self.assertTrue(self.board()["tasks"][0]["crew"][self.pt]["started"])
+        self.assertIsNone(self.weekly()["draft"])
+
+    def test_copy_and_publish_week(self):
+        self.bind()
+        first = self.task(inspection="homey_12345")
+        self.task(after=first)
+        self.change("assign", task=first, ids=[self.pt])
+        self.change(
+            "save",
+            day="2026-12-20",
+            revision=0,
+            title="週日",
+            start="14:00",
+            end="16:00",
+            deadline="16:00",
+            need=1,
+        )
+        day = "2026-12-26"
+        self.plan("copyWeek", day)
+        self.plan("copyWeek", day, status=422)
+        board = self.weekly(day)
+        self.assertEqual(board["week"][0]["day"], "2026-12-21")
+        self.assertEqual(board["week"][6]["total"], 1)
+        rows = board["draft"]["tasks"]
+        self.assertEqual(len(rows), 2)
+        self.assertNotEqual(rows[0]["id"], first)
+        self.assertEqual(rows[1]["after"], rows[0]["id"])
+        self.assertFalse(
+            rows[0]["inspection"] or rows[0]["crew"] or board["draft"]["shifts"]
+        )
+        self.change(
+            "shifts",
+            self.ft,
+            day="2026-12-27",
+            revision=0,
+            shifts={self.pt: dict(start="10:00", end="14:00")},
+        )
+        self.plan("publishWeek", day, status=409)
+        self.assertFalse(self.board(day=day)["tasks"])
+        self.plan("discard", "2026-12-27")
+        self.plan("publishWeek", day)
+        self.assertEqual(len(self.board(day=day)["tasks"]), 2)
+
+    @patch("mission.reminders.send", side_effect=lambda job: (job, 201))
+    def test_future_publication(self, send):
+        self.bind()
+        self.subscribe()
+        day = "2026-12-20"
+        self.plan("shifts", day, shifts={self.pt: dict(start="14:00", end="18:00")})
+        task = self.draft_task(day)
+        self.plan("assign", day, task=task, ids=[self.pt])
+        self.plan("publishWeek", day)
+        self.assertFalse(any(day in n["body"] for n in self.board(self.phone)["notes"]))
+        self.change("read", self.phone)
+        tick()
+        self.ts = self.ts.replace(day=20, hour=13)
+        tick()
+        self.assertTrue(self.board(self.phone)["locked"])
+        self.assertFalse(any("草稿工作" in c.args[0][3] for c in send.call_args_list))
+        self.ts = self.ts.replace(hour=14, minute=0)
+        tick()
+        tick()
+        self.assertEqual(
+            sum("草稿工作" in c.args[0][3] for c in send.call_args_list), 1
+        )
+        self.ts = self.ts.replace(minute=50)
+        tick()
+        self.assertEqual(
+            sum("開始，請準備" in c.args[0][3] for c in send.call_args_list), 1
+        )
+        self.ts = self.ts.replace(hour=15, minute=0)
+        tick()
+        self.assertEqual(
+            sum("請開始工作" in c.args[0][3] for c in send.call_args_list), 1
+        )
+        self.assertTrue(
+            any(
+                not n["seen"] and day in n["body"]
+                for n in self.board(self.phone)["notes"]
+            )
+        )

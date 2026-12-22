@@ -535,3 +535,64 @@
     width: 100%;
   }
 }
+
+.ms .week-grid {
+  margin: 18px 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.ms .week-grid button {
+  display: grid;
+  gap: 4px;
+  padding: 12px 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #496763;
+}
+.ms .week-grid b {
+  font-size: 21px;
+  color: #143534;
+}
+.ms .week-grid [aria-pressed='true'] {
+  background: #d8f7ec;
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+@media (max-width: 850px) {
+  .ms .week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .ms .week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ms .week-grid button {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    font-size: 12px;
+    gap: 3px;
+    padding: 8px 4px;
+  }
+  .ms .week-grid b {
+    font-size: 16px;
+  }
+  .ms .week-grid span:first-child {
+    grid-column: 1/-1;
+  }
+  .ms .week-grid b {
+    grid-column: 1/-1;
+  }
+}
+
+.ms .task-options summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+.ms .task-options > .fields {
+  display: grid;
+  gap: 15px;
+  margin-top: 12px;
+}

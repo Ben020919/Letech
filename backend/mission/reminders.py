@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from .store import database, now
 from .auth import managers, on_shift, require, clean
-from .work import generate
+from .work import generate, assignment_note
 
 
 def minutes(hm):
@@ -24,6 +24,7 @@ def schedule(db, ts):
     current = minutes(clock)
     ft = managers(people)
     admins = [i for i in ft if people[i]["role"] == "ADMIN"]
+    activated = False
     for t in day["tasks"]:
         if t.get("closed"):
             continue
@@ -50,6 +51,14 @@ def schedule(db, ts):
         for i, c in t["crew"].items():
             if c.get("done") or not people[i]["active"]:
                 continue
+            if (
+                c.get("notice", "") is None
+                and not c.get("ack")
+                and current < limit
+                and on_shift(day["shifts"].get(i), clock)
+            ):
+                c["notice"] = assignment_note(db, i, t, daykey)
+                activated = True
             if blocked or day["shifts"].get(i, {}).get("lunch"):
                 continue
             if (
@@ -67,6 +76,8 @@ def schedule(db, ts):
                     remind([i], "start", "請開始工作 · " + t["place"], start)
             if max(start + 1, end - cfg["ending"]) <= current < end:
                 remind([i], "ending", t["end"] + " 預計完成，請確認進度", end)
+    if activated:
+        db.save(daykey, day)
     db.put("lastTick", ts.isoformat(timespec="seconds"))
 
 
@@ -130,7 +141,7 @@ def tick():
     return dispatch()
 
 
-def dispatch(task_id=None):
+def dispatch(task_id=None, assignments_only=False):
     ts = now()
     jobs = []
     with database() as db:
@@ -149,13 +160,13 @@ def dispatch(task_id=None):
             and (not task_id or t["id"] == task_id)
             and clock < t["deadline"]
             for c in t["crew"].values()
-            if "notice" in c and not c.get("ack")
+            if c.get("notice") and not c.get("ack")
         ]
         rows = (
             []
-            if task_id
+            if task_id or assignments_only
             else db.run(
-                """SELECT id,recipient,body,tries,kind FROM @notes WHERE retry>=0 AND retry<=?
+                """SELECT id,recipient,body,tries,kind,task FROM @notes WHERE retry>=0 AND retry<=?
             AND kind!='assignment' AND stamp>? ORDER BY stamp LIMIT 100""",
                 int(ts.timestamp()),
                 (ts - timedelta(minutes=10)).isoformat(),
@@ -165,12 +176,25 @@ def dispatch(task_id=None):
             params = ",".join("?" for _ in pending)
             rows.extend(
                 db.run(
-                    f"SELECT id,recipient,body,tries,kind FROM @notes WHERE retry>=0 AND retry<=? AND id IN ({params})",
+                    f"SELECT id,recipient,body,tries,kind,task FROM @notes WHERE retry>=0 AND retry<=? AND id IN ({params})",
                     int(ts.timestamp()),
                     *pending,
                 ).fetchall()
             )
-        for key, i, body, tries, kind in rows:
+        # Combine simultaneous shift-start and task reminders into one phone notification.
+        assignments = {
+            (i, task) for _, i, _, _, kind, task in rows if kind == "assignment"
+        }
+        extras = {}
+        for key, i, body, tries, kind, task in rows:
+            if kind in ("before", "start") and (i, task) in assignments:
+                extras.setdefault((i, task), []).append(body)
+                db.run("UPDATE @notes SET retry=-1 WHERE id=?", key)
+        for key, i, body, tries, kind, task in rows:
+            if kind in ("before", "start") and (i, task) in assignments:
+                continue
+            if kind == "assignment" and (i, task) in extras:
+                body = " · ".join([body, *extras[i, task]])
             p = people[i]
             sub = p.get("subscription")
             valid = (

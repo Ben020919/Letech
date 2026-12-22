@@ -13,6 +13,7 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from .store import database, now
+from .planning import overview, planning, ACTIONS
 from .auth import require, actor, login, public, unbind, passkey, on_shift, hashed
 from .work import valid_day, change, generate
 from .reminders import dispatch, tick, subscription, vapid
@@ -54,7 +55,12 @@ def cron(authorization: str = Header("")):
 
 
 @router.get("/board")
-def board(response: Response, day: str = "", authorization: str = Header("")):
+def board(
+    response: Response,
+    day: str = "",
+    weekly: bool = False,
+    authorization: str = Header(""),
+):
     response.headers["Cache-Control"] = "private, no-store"
     ts = now()
     today = ts.date().isoformat()
@@ -100,11 +106,13 @@ def board(response: Response, day: str = "", authorization: str = Header("")):
                 for k in ("owner", "lead", "reason"):
                     t.pop(k, None)
             return {**base, **data}
+        if weekly:
+            base["week"], base["draft"] = overview(db, day, me["role"] == "ADMIN")
         notices = {
             c["notice"]: c
             for t in data["tasks"]
             for c in t["crew"].values()
-            if "notice" in c
+            if c.get("notice")
         }
         if notices:
             params = ",".join("?" for _ in notices)
@@ -142,6 +150,14 @@ def mutate(data: dict, background: BackgroundTasks, authorization: str = Header(
             op = data["action"]
             day = data.get("day") or now().date().isoformat()
             valid_day(day)
+            if data.get("draft") or op in ACTIONS:
+                dates = planning(db, me, people, day, data)
+                if (
+                    op in ("publish", "publishWeek")
+                    and now().date().isoformat() in dates
+                ):
+                    background.add_task(dispatch, assignments_only=True)
+                return {"ok": True, "dates": dates}
             if op == "signout" and me["role"] == "PT":
                 resume = secrets.token_urlsafe(32)
                 me.pop("device")

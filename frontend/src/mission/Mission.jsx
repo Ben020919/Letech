@@ -12,11 +12,13 @@ import {
 } from './client';
 import { Tasks, Schedule, Report, Screen } from './Tasks';
 import { Staff, Planner, Templates, Inbox } from './Management';
+import { Weekly } from './Weekly';
 import './mission.css';
 
 const resumeKey = 'letech.mission.resume';
 const menus = [
   '今日任務',
+  '每週排程',
   '任務排程',
   '人手調配',
   '員工管理',
@@ -283,11 +285,17 @@ export default function Mission({ api, personal }) {
     setErr('');
     setTv(false);
   }, []);
+  const weekly = tab === '每週排程';
   const refresh = useCallback(async () => {
     if (!token) return;
     const n = ++seq.current;
     try {
-      const d = await request(api, 'board?day=' + date, null, token);
+      const d = await request(
+        api,
+        'board?day=' + date + (weekly ? '&weekly=true' : ''),
+        null,
+        token,
+      );
       if (n !== seq.current) return;
       setData(d);
       setErr((old) => (old.startsWith('同步失敗') ? '' : old));
@@ -301,7 +309,7 @@ export default function Mission({ api, personal }) {
         setData(null);
       }
     }
-  }, [api, token, date, enter, nav, personal]);
+  }, [api, token, date, enter, nav, personal, weekly]);
   useEffect(() => {
     if ('serviceWorker' in navigator)
       navigator.serviceWorker.register('/mission-sw.js').catch(() => {});
@@ -423,7 +431,7 @@ export default function Mission({ api, personal }) {
   const old = b.day < b.today;
   const switchPage = (item) => {
     setTab(item);
-    setDate(item.includes('紀錄') || item.includes('報告') ? date : '');
+    if (item === '今日任務' || item === '我的工作') setDate('');
     setErr('');
   };
   if (tv && !pt && b.day === b.today)
@@ -595,7 +603,25 @@ export default function Mission({ api, personal }) {
                     .join('、')}
                 </button>
               )}
-            <article key={page + b.day}>
+            {!pt &&
+              page !== '每週排程' &&
+              !old &&
+              ['今日任務', '人手調配', '任務排程', '任務範本'].includes(page) &&
+              admin && (
+                <button
+                  className="notice"
+                  onClick={() => switchPage('每週排程')}
+                >
+                  此頁直接更新正式安排 · 前往每週排程編輯草稿 →
+                </button>
+              )}
+            <article key={weekly ? page : page + b.day}>
+              {page === '每週排程' &&
+                (!date || date === b.day ? (
+                  <Weekly {...props} />
+                ) : (
+                  <p>載入排程中…</p>
+                ))}
               {page === menu[0] && <Tasks {...props} />}
               {page === '任務排程' && <Schedule {...props} />}
               {page === '人手調配' && <Planner {...props} />}

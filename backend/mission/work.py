@@ -152,6 +152,9 @@ def roster(db, me, people, d):
 
 
 def assignment_note(db, i, t, when):
+    # A future assignment is only materialized once its shift starts.
+    if when > now().date().isoformat():
+        return None
     return db.notify(
         i,
         f"{when} {t['start']} · {t['title']} · 新工作，請確認",
@@ -179,6 +182,10 @@ def change(db, me, people, when, d):
 
     def tell(task, msg, ids):
         for i in set(ids):
+            if when > today and people[i]["role"] == "PT":
+                if i in task["crew"]:
+                    task["crew"][i]["notice"] = None
+                continue
             db.notify(
                 i, f"{when} {task['start']} · {task['title']} · {msg}", task=task["id"]
             )
@@ -258,7 +265,7 @@ def change(db, me, people, when, d):
             if new.get(i) != shifts.get(i):
                 text = (new[i]["start"] + "–" + new[i]["end"]) if i in new else "取消"
                 log(f"{people[i]['name']} 出勤 · {text}")
-                if i in new:
+                if i in new and (when == today or people[i]["role"] != "PT"):
                     db.notify(i, when + " 出勤安排 · " + text)
         day["shifts"] = new
     elif a == "lunch":
