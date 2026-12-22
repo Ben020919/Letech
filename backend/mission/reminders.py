@@ -1,17 +1,49 @@
 """Run via cloud cron even when every browser is closed."""
 
+import asyncio
 import json
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from .store import database, now
+from .store import database, now, uid
+from starlette.concurrency import run_in_threadpool
 from .auth import managers, on_shift, require, clean
 from .work import generate, assignment_note
 
 
 def minutes(hm):
     return int(hm[:2]) * 60 + int(hm[3:])
+
+
+def queue_test(p, background):
+    ts = now().timestamp()
+    require(p.get("subscription"), "請先開啟通知", 409)
+    require(ts >= p.get("testAfter", 0), "測試已安排，請稍後再試", 429)
+    p["testAfter"] = ts + 30
+    p["pushTest"] = dict(id=uid(), due=ts + 15)
+    background.add_task(delayed_test, p["pushTest"]["id"])
+
+
+async def delayed_test(key):
+    await asyncio.sleep(15)
+    await run_in_threadpool(dispatch, test_id=key)
+
+
+def eligible(t, i, day, clock):
+    c = t["crew"].get(i)
+    shift = day["shifts"].get(i)
+    return (
+        c
+        and not c.get("ack")
+        and not c.get("started")
+        and not c.get("done")
+        and not t.get("closed")
+        and clock < min(t["end"], t["deadline"])
+        and on_shift(shift, clock)
+        and not shift.get("lunch")
+        and not any(x["id"] == t["after"] and not x.get("closed") for x in day["tasks"])
+    )
 
 
 def schedule(db, ts):
@@ -24,6 +56,8 @@ def schedule(db, ts):
     current = minutes(clock)
     ft = managers(people)
     admins = [i for i in ft if people[i]["role"] == "ADMIN"]
+    delivered = db.get("pushAccepted", {})
+    original_count = len(delivered)
     activated = False
     for t in day["tasks"]:
         if t.get("closed"):
@@ -69,6 +103,22 @@ def schedule(db, ts):
                 remind(lead, "missing" + i, people[i]["name"] + " 尚未開始", start)
             if not on_shift(day["shifts"].get(i), clock):
                 continue
+            accepted = delivered.get(c.get("notice"))
+            if (
+                accepted
+                and ts.timestamp() >= accepted + 300
+                and eligible(t, i, day, clock)
+                and current
+                not in (start, start - before, max(start + 1, end - cfg["ending"]))
+            ):
+                db.notify(
+                    i,
+                    t["title"] + " · 尚未確認，請查看工作安排",
+                    "ack:" + c["notice"],
+                    t["id"],
+                    "unconfirmed",
+                )
+                delivered.pop(c["notice"])
             if not c.get("started"):
                 if start - before <= current < start:
                     remind([i], "before", t["start"] + " 開始，請準備", start)
@@ -76,6 +126,8 @@ def schedule(db, ts):
                     remind([i], "start", "請開始工作 · " + t["place"], start)
             if max(start + 1, end - cfg["ending"]) <= current < end:
                 remind([i], "ending", t["end"] + " 預計完成，請確認進度", end)
+    if len(delivered) != original_count:
+        db.put("pushAccepted", delivered)
     if activated:
         db.save(daykey, day)
     db.put("lastTick", ts.isoformat(timespec="seconds"))
@@ -123,6 +175,7 @@ def send(job):
                 data=json.dumps(dict(id=key, body=body), ensure_ascii=False),
                 vapid_private_key=os.environ["MISSION_VAPID_PRIVATE"],
                 vapid_claims={"sub": os.environ["MISSION_VAPID_SUBJECT"]},
+                headers={"Urgency": "high"},
                 ttl=300,
                 timeout=6,
                 requests_session=session,
@@ -141,7 +194,7 @@ def tick():
     return dispatch()
 
 
-def dispatch(task_id=None, assignments_only=False):
+def dispatch(task_id=None, assignments_only=False, test_id=None):
     ts = now()
     jobs = []
     with database() as db:
@@ -151,6 +204,29 @@ def dispatch(task_id=None, assignments_only=False):
         day = db.day(ts.date().isoformat())
         shifts = day["shifts"]
         clock = ts.strftime("%H:%M")
+        if not task_id and not assignments_only:
+            # Scheduled ticks also pick up tests interrupted by a worker restart.
+            for i, p in people.items():
+                test = p.get("pushTest")
+                if (
+                    not test
+                    or (test_id and test["id"] != test_id)
+                    or ts.timestamp() < test["due"]
+                ):
+                    continue
+                p.pop("pushTest")
+                if (
+                    ts.timestamp() - test["due"] < 120
+                    and p.get("device")
+                    and p.get("subscription")
+                ):
+                    db.notify(
+                        i,
+                        "Mission 鎖屏測試 · 如在鎖屏見到此訊息，通知設定正常",
+                        test["id"],
+                        kind="test",
+                    )
+                db.put("people", people)
         # Only current, outstanding assignments are eligible. Reassignment replaces
         # the notice ID, so a cancelled or superseded job cannot fire on shift start.
         pending = [
@@ -164,7 +240,7 @@ def dispatch(task_id=None, assignments_only=False):
         ]
         rows = (
             []
-            if task_id or assignments_only
+            if task_id or assignments_only or test_id
             else db.run(
                 """SELECT id,recipient,body,tries,kind,task FROM @notes WHERE retry>=0 AND retry<=?
             AND kind!='assignment' AND stamp>? ORDER BY stamp LIMIT 100""",
@@ -172,7 +248,13 @@ def dispatch(task_id=None, assignments_only=False):
                 (ts - timedelta(minutes=10)).isoformat(),
             ).fetchall()
         )
-        if pending:
+        if test_id:
+            rows = db.run(
+                "SELECT id,recipient,body,tries,kind,task FROM @notes WHERE kind='test' AND id LIKE ? AND retry>=0 AND retry<=?",
+                test_id + ":%",
+                int(ts.timestamp()),
+            ).fetchall()
+        if pending and not test_id:
             params = ",".join("?" for _ in pending)
             rows.extend(
                 db.run(
@@ -205,6 +287,14 @@ def dispatch(task_id=None, assignments_only=False):
             )
             if p["role"] == "PT" and not on_shift(shifts.get(i), ts.strftime("%H:%M")):
                 valid = False
+            if kind == "unconfirmed":
+                t = next((x for x in day["tasks"] if x["id"] == task), None)
+                valid = (
+                    valid
+                    and t
+                    and eligible(t, i, day, clock)
+                    and key == f"ack:{t['crew'][i].get('notice')}:{i}"
+                )
             if not valid and kind == "assignment":
                 continue
             if valid:
@@ -220,7 +310,14 @@ def dispatch(task_id=None, assignments_only=False):
         results = list(pool.map(send, jobs))
     with database() as db:
         people = db.get("people")
+        accepted = {
+            k: v
+            for k, v in db.get("pushAccepted", {}).items()
+            if v > ts.timestamp() - 86400
+        }
         for (key, i, sub, body, tries), status in results:
+            if key in pending and 200 <= status < 300:
+                accepted[key] = now().timestamp()
             # -2 means accepted by push provider, not acknowledged by employee.
             retry = -2 if 200 <= status < 300 else -1
             if not 200 <= status < 300:
@@ -232,6 +329,7 @@ def dispatch(task_id=None, assignments_only=False):
                 if retry < 0:
                     db.log("系統", people[i]["name"] + f" 推送未送達 ({status})")
             db.run("UPDATE @notes SET tries=tries+1,retry=? WHERE id=?", retry, key)
+        db.put("pushAccepted", accepted)
         db.put("people", people)
     return {"push": True, "sent": sum(200 <= s < 300 for _, s in results)}
 

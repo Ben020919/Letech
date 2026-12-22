@@ -1,8 +1,14 @@
+import { PushGuide } from './PushGuide';
 import { useState } from 'react';
 import { roles, tm, shiftDate, companyHours } from './client';
 import { Assignment, Modal, Timeline } from './Tasks';
 
 export function Staff({ b, admin, me, act, name, busy }) {
+  const pts = b.people.filter((p) => p.active && p.role === 'PT');
+  const [shiftOnly, setShiftOnly] = useState(false);
+  const monitored = pts.filter((p) => !shiftOnly || b.shifts[p.id]);
+  const missing = monitored.filter((p) => !p.push);
+  const offline = monitored.filter((p) => p.push && !p.signedIn);
   const [edit, set] = useState(null);
   async function save(e) {
     e.preventDefault();
@@ -43,6 +49,33 @@ export function Staff({ b, admin, me, act, name, busy }) {
       ))}
       <section className="panel">
         <div className="spread">
+          <h2>
+            PT 手機通知 · 已登入並訂閱{' '}
+            {monitored.length - missing.length - offline.length} /{' '}
+            {monitored.length}
+          </h2>
+          <button
+            aria-pressed={shiftOnly}
+            onClick={() => setShiftOnly(!shiftOnly)}
+          >
+            {shiftOnly ? '查看全部 PT' : '只看 ' + b.day + ' 有更人員'}
+          </button>
+        </div>
+        {!b.vapid && <p className="notice">推送服務未設定</p>}
+        <p>
+          未訂閱（{missing.length}） ·{' '}
+          {missing.map((p) => p.name).join('、') || '無'}
+        </p>
+        <p>
+          已訂閱但未登入（{offline.length}） ·{' '}
+          {offline.map((p) => p.name).join('、') || '無'}
+        </p>
+        <small>
+          只反映系統訂閱及登入紀錄，鎖屏顯示和聲音請由員工在通知中心測試。
+        </small>
+      </section>
+      <section className="panel">
+        <div className="spread">
           <h2>員工名單 · {b.people.filter((p) => p.active).length} 人啟用中</h2>
           {admin && (
             <button className="primary" onClick={() => set({ role: 'PT' })}>
@@ -66,7 +99,7 @@ export function Staff({ b, admin, me, act, name, busy }) {
                       : '已綁定'
                     : '未登入'}{' '}
                 · 推送
-                {p.push ? '已開' : '未開'}{' '}
+                {p.push ? '已訂閱' : '未訂閱'}{' '}
                 {p.passkey ? ' · 已設定通行密鑰' : ''}
               </p>
             </div>
@@ -473,33 +506,12 @@ export function Templates({ b, admin, act, busy }) {
 export function Inbox({ me, b, pt, admin, act, busy, enable, register }) {
   return (
     <>
-      <section className="panel">
-        <h2>手機通知 · {me.push ? '已訂閱' : '未訂閱'}</h2>
-        <p>
-          iPhone 請先用 Safari
-          分享至主畫面，再從主畫面登入及開啟通知。測試通知會在下次排程發送。
-        </p>
-        {!b.vapid && (
-          <p className="notice">尚未設定推送金鑰。仍可查看站內通知。</p>
-        )}
-        <div className="line">
-          <button
-            disabled={busy || !b.vapid}
-            className="primary"
-            onClick={enable}
-          >
-            {me.push ? '重新訂閱及測試' : '開啟並測試通知'}
-          </button>
-          {me.push && (
-            <button onClick={() => act('unsubscribe')}>停止推送</button>
-          )}
-          {!pt && (
-            <button disabled={busy} onClick={register}>
-              {me.passkey ? '更換' : '設定'}通行密鑰
-            </button>
-          )}
-        </div>
-      </section>
+      <PushGuide inbox {...{ me, b, act, busy, enable }} />
+      {!pt && (
+        <button disabled={busy} onClick={register}>
+          {me.passkey ? '更換' : '設定'}通行密鑰
+        </button>
+      )}
       {admin && (
         <section className="panel">
           <h2>全倉提醒時間（分鐘）</h2>

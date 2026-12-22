@@ -1,7 +1,9 @@
+import { PushGuide } from './PushGuide';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   request,
+  needsHomeScreen,
   tokenKey,
   pendingKey,
   push,
@@ -197,6 +199,12 @@ function Login({ api, enter, personal }) {
                     : '已綁定請用原本瀏覽器或主畫面圖示。首次使用請於當值時輸入最新員工名，並請 FT 當面確認。'
                   : '供主管及全職同事使用。'}
               </p>
+              {pt && needsHomeScreen && !remembered && (
+                <p className="notice">
+                  想收鎖屏通知？請先用 Safari 分享 →
+                  加入主畫面，從圖示開啟後才申請綁定。
+                </p>
+              )}
               <label>
                 員工名稱
                 <input
@@ -574,6 +582,12 @@ export default function Mission({ api, personal }) {
                   提醒排程未連線或已超過 3 分鐘未執行。請檢查雲端排程。
                 </p>
               )}
+            {pt && page === '我的工作' && (
+              <PushGuide
+                {...props}
+                enable={() => run(() => push(api, b.vapid))}
+              />
+            )}
             {pt && page === '我的工作' && (
               <section className="panel line">
                 {b.shifts[me.id]?.start} – {b.shifts[me.id]?.end}

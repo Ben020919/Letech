@@ -94,6 +94,7 @@ export async function push(api, key) {
     }));
   await request(api, 'change', {
     action: 'subscribe',
+    test: true,
     subscription: sub.toJSON(),
   });
 }
@@ -114,3 +115,9 @@ export const groupStatus = (t, b) =>
         : Object.keys(t.crew).length < t.need
           ? '待分配'
           : '未開始';
+
+export const needsHomeScreen =
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+  !navigator.standalone &&
+  !window.matchMedia('(display-mode: standalone)').matches;

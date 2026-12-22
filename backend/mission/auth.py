@@ -61,7 +61,7 @@ def set_password(p, value):
 
 
 def unbind(p):
-    for k in ("device", "expires", "subscription", "resume"):
+    for k in ("device", "expires", "subscription", "resume", "pushTest", "testAfter"):
         p.pop(k, None)
 
 
@@ -251,7 +251,9 @@ def login(db, data, ip):
                 alert(db, people, p["name"] + " 申請綁定，請當面核對手機確認碼")
                 db.log("系統", p["name"] + " 申請綁定")
                 return dict(token=token, code=code, expires=ts.timestamp() + 300)
-        return dict(error="未送出申請。請用最新員工名，確認已到更並用原本綁定嘅瀏覽器或主畫面圖示。仍未能登入，請 FT 核對出勤、綁定及待批申請。")
+        return dict(
+            error="未送出申請。請用最新員工名，確認已到更並用原本綁定嘅瀏覽器或主畫面圖示。仍未能登入，請 FT 核對出勤、綁定及待批申請。"
+        )
     if action == "setup" and not people:
         secret = os.getenv("MISSION_SETUP_KEY", "")
         if len(secret) < 24 or not secrets.compare_digest(

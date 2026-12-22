@@ -16,7 +16,7 @@ from .store import database, now
 from .planning import overview, planning, ACTIONS
 from .auth import require, actor, login, public, unbind, passkey, on_shift, hashed
 from .work import valid_day, change, generate
-from .reminders import dispatch, tick, subscription, vapid
+from .reminders import dispatch, tick, subscription, vapid, queue_test
 
 load_dotenv()
 router = APIRouter(prefix="/api/mission", tags=["Mission"])
@@ -161,6 +161,7 @@ def mutate(data: dict, background: BackgroundTasks, authorization: str = Header(
             if op == "signout" and me["role"] == "PT":
                 resume = secrets.token_urlsafe(32)
                 me.pop("device")
+                me.pop("pushTest", None)
                 me["resume"] = hashed(resume)
                 db.put("people", people)
                 db.log(me["name"], "登出並保留手機綁定")
@@ -181,10 +182,16 @@ def mutate(data: dict, background: BackgroundTasks, authorization: str = Header(
                 for p in people.values():
                     if p.get("subscription", {}).get("endpoint") == sub["endpoint"]:
                         p.pop("subscription")
+                        p.pop("pushTest", None)
                 me["subscription"] = sub
-                db.notify(me["id"], "通知已啟用 · 這是一則測試通知")
+                if data.get("test"):
+                    queue_test(me, background)
+            elif op == "testPush":
+                require(vapid(), "未配置推送金鑰", 503)
+                queue_test(me, background)
             elif op == "unsubscribe":
                 me.pop("subscription", None)
+                me.pop("pushTest", None)
             elif op in ("registerOptions", "register"):
                 require(me["role"] != "PT")
                 result = passkey(me, op, data)

@@ -191,6 +191,83 @@ class Mission(TestCase):
             self.assertEqual(kinds.count("deadline"), 2)
         self.assertEqual(kinds.count("missing" + self.pt), 2)
 
+    @patch("mission.reminders.send", side_effect=lambda job: (job, 201))
+    def test_lock_screen(self, send):
+        from datetime import timedelta
+
+        self.bind()
+        tick()  # Flush the separate shift notification before subscribing.
+        self.subscribe()
+
+        async def advance(seconds):
+            self.assertEqual(seconds, 15)
+            self.ts += timedelta(seconds=seconds)
+
+        with patch("mission.reminders.asyncio.sleep", side_effect=advance):
+            self.change("testPush", self.phone)
+        self.assertEqual(send.call_count, 1)
+        self.assertIn("鎖屏", send.call_args.args[0][3])
+        self.change("testPush", self.phone, 429)
+        tick()
+        self.assertEqual(send.call_count, 1)
+
+    @patch("mission.reminders.send", side_effect=lambda job: (job, 201))
+    def test_delayed_fallback(self, send):
+        from datetime import timedelta
+
+        self.bind()
+        tick()  # Flush the separate shift notification before subscribing.
+        with patch("fastapi.BackgroundTasks.add_task"):
+            self.change(
+                "subscribe",
+                self.phone,
+                test=True,
+                subscription=dict(
+                    endpoint="https://fcm.googleapis.com/test",
+                    keys={"auth": "abcd", "p256dh": "abc"},
+                ),
+            )
+        self.ts += timedelta(seconds=14)
+        tick()
+        self.assertFalse(send.called)
+        self.ts += timedelta(seconds=1)
+        tick()
+        self.assertEqual(send.call_count, 1)
+        self.clock("14:52")
+        with patch("fastapi.BackgroundTasks.add_task"):
+            self.change("testPush", self.phone)
+        self.change("unsubscribe", self.phone)
+        self.clock("14:53")
+        tick()
+        self.assertEqual(send.call_count, 1)
+
+    @patch("mission.reminders.send", side_effect=lambda job: (job, 201))
+    def test_followup_once(self, send):
+        self.bind()
+        self.subscribe()
+        task = self.task()
+        self.change("assign", task=task, ids=[self.pt])
+
+        def count():
+            return sum("尚未確認" in call.args[0][3] for call in send.call_args_list)
+
+        self.clock("14:54")
+        tick()
+        self.assertEqual(count(), 0)
+        self.clock("14:55")
+        self.change("lunch", self.phone, lunch=True)
+        tick()
+        self.assertEqual(count(), 0)
+        self.change("lunch", self.phone, lunch=False)
+        tick()
+        tick()
+        self.assertEqual(count(), 1)
+        self.change("resend", task=task, person=self.pt)
+        self.change("work", self.phone, task=task, person=self.pt, op="ack")
+        self.clock("15:02")
+        tick()
+        self.assertEqual(count(), 1)
+
     def test_push_encoding(self):
         from mission.reminders import send
         from base64 import urlsafe_b64encode
@@ -208,6 +285,7 @@ class Mission(TestCase):
         with patch("requests.Session.request", return_value=response) as http:
             self.assertEqual(send(("example", self.pt, sub, "測試", 0))[1], 201)
             self.assertFalse(http.call_args.kwargs["allow_redirects"])
+            self.assertEqual(http.call_args.kwargs["headers"]["Urgency"], "high")
             self.assertNotIn("測試".encode(), http.call_args.kwargs["data"])
 
     def test_blocked_reminders(self):
