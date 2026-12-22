@@ -70,7 +70,11 @@ function Login({ api, enter, personal }) {
         } else if (!r.pending) {
           localStorage.removeItem(pendingKey);
           setPending(null);
-          setError('申請未獲接受或已過期。請向 FT 核對出勤及裝置。');
+          setError(
+            pending.expires && Date.now() >= pending.expires * 1000
+              ? '確認碼已過 5 分鐘有效期，請重新申請並即時向 FT 展示新碼。'
+              : '呢個確認碼已失效。請向 FT 核對有冇批咗另一個確認碼。',
+          );
         }
       } catch {
         if (alive) setError('未能連線，正重試');
@@ -189,8 +193,8 @@ function Login({ api, enter, personal }) {
               <p>
                 {pt
                   ? remembered
-                    ? '已保留手機綁定。當值時輸入原本員工名稱即可登入。'
-                    : '首次使用請輸入主管登記嘅名字，並請 FT 當面確認。'
+                    ? '已保留手機綁定。當值時請用最新員工名登入，已改英文名嘅同事只需輸入英文名。'
+                    : '已綁定請用原本瀏覽器或主畫面圖示。首次使用請於當值時輸入最新員工名，並請 FT 當面確認。'
                   : '供主管及全職同事使用。'}
               </p>
               <label>

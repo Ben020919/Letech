@@ -94,6 +94,15 @@ class Mission(TestCase):
         )
         return self.board()["tasks"][-1]["id"]
 
+    def test_codes_only_for_submitted_requests(self):
+        for name in ("阿明", "舊名"):
+            result = self.login("join", name=name)
+            self.assertIn("error", result)
+            self.assertNotIn("code", result)
+        self.bind()
+        self.assertIn("error", self.login("join", name="阿明"))
+        self.assertFalse(self.board()["requests"])
+
     def test_devices(self):
         self.call("board", status=401)
         self.change("staff", self.ft, 403, name="A", role="PT")
